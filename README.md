@@ -47,13 +47,13 @@ The optional macOS update agent enables the update button inside Settings:
 
 `apps/android` is a Capacitor app that loads Oriel from your server, keeps the
 screen on, and hides the system bars. Server changes reach it without a new
-APK. Building it needs JDK 21 and the Android SDK (Android Studio, or
-`brew install openjdk@21` and `brew install --cask android-commandlinetools`).
+APK. Building it needs JDK 21 and the Android SDK, from Android Studio or the
+SDK command-line tools. Point `JAVA_HOME` at the JDK and `ANDROID_HOME` at the
+SDK, then build against your server's address:
 
 ```bash
 cd apps/android
-echo "sdk.dir=/opt/homebrew/share/android-commandlinetools" > android/local.properties
-JAVA_HOME=/opt/homebrew/opt/openjdk@21 ORIEL_SERVER_URL=http://your-host.local:8080 npm run apk
+ORIEL_SERVER_URL=http://your-host.local:8080 npm run apk
 ```
 
 The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. To
@@ -65,6 +65,12 @@ server address is fixed when the app is built, so rebuild if it changes.
 To open Oriel when the device boots, allow it to display over other apps, either
 in Android's app settings or with
 `adb shell appops set com.johndelong.oriel SYSTEM_ALERT_WINDOW allow`.
+
+To keep wireless debugging on across reboots, grant
+`adb shell pm grant com.johndelong.oriel android.permission.WRITE_SECURE_SETTINGS`;
+Oriel then turns it back on at boot. Its port changes at every boot, and
+`./connect.sh <device-ip>` finds it and reconnects a computer already paired
+with the device.
 
 Google blocks sign-in from embedded browsers, so connect Google Calendar from a
 computer's browser.

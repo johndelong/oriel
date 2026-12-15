@@ -6,7 +6,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // time, so changing it means running `npm run apk` again.
 const serverUrl = process.env.ORIEL_SERVER_URL?.trim();
 if (!serverUrl) {
-  throw new Error('Set ORIEL_SERVER_URL to the Oriel server address, e.g. ORIEL_SERVER_URL=http://192.168.1.20:8080');
+  throw new Error('Set ORIEL_SERVER_URL to the Oriel server address, e.g. ORIEL_SERVER_URL=http://your-host.local:8080');
 }
 
 const config: CapacitorConfig = {
@@ -20,7 +20,7 @@ const config: CapacitorConfig = {
     cleartext: true,
   },
   android: {
-    // Lets `chrome://inspect` attach to the WebView from the Mac over adb.
+    // Lets `chrome://inspect` attach to the WebView from a computer over adb.
     webContentsDebuggingEnabled: true,
   },
 };
