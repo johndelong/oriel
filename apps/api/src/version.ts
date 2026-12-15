@@ -19,7 +19,7 @@ export interface VersionInfo {
   error: string | null;
 }
 
-const REPO = process.env.UPDATE_REPO ?? 'johndelong/hearth';
+const REPO = process.env.UPDATE_REPO ?? 'johndelong/oriel';
 /** Optional. Only raises the API rate limit; the check works without it. */
 const TOKEN = process.env.UPDATE_CHECK_TOKEN ?? process.env.GITHUB_TOKEN ?? '';
 const INTERVAL_MS = Number(process.env.UPDATE_CHECK_INTERVAL_MS ?? 60 * 60_000);
@@ -58,7 +58,7 @@ async function checkOnce(): Promise<void> {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
       headers: {
         accept: 'application/vnd.github+json',
-        'user-agent': 'hearth-dashboard',
+        'user-agent': 'oriel-dashboard',
         ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : null),
       },
     });

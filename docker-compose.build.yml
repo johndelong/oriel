@@ -4,9 +4,9 @@
 #
 # Only useful in a source checkout — the machine serving the house pulls.
 services:
-  hearth:
+  oriel:
     build:
       context: .
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-    image: hearth:${APP_VERSION:-dev}
+    image: oriel:${APP_VERSION:-dev}

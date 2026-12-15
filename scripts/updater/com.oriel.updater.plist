@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Template. install-updater.sh substitutes __HEARTH_DIR__, __CONTROL_DIR__ and
+  Template. install-updater.sh substitutes __ORIEL_DIR__, __CONTROL_DIR__ and
   __PATH__, then writes the result to ~/Library/LaunchAgents/.
 
   This is a user agent rather than a system daemon on purpose: Docker Desktop
@@ -10,13 +10,13 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.hearth.updater</string>
+  <string>com.oriel.updater</string>
 
   <!-- Runs only when the dashboard asks. No polling, no schedule. -->
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>__HEARTH_DIR__/scripts/update.sh</string>
+    <string>__ORIEL_DIR__/scripts/update.sh</string>
     <string>--requested</string>
   </array>
 
@@ -27,14 +27,14 @@
   </array>
 
   <key>WorkingDirectory</key>
-  <string>__HEARTH_DIR__</string>
+  <string>__ORIEL_DIR__</string>
 
   <key>EnvironmentVariables</key>
   <dict>
     <!-- Agents get a bare PATH; docker and curl have to be findable. -->
     <key>PATH</key>
     <string>__PATH__</string>
-    <key>HEARTH_CONTROL_DIR</key>
+    <key>ORIEL_CONTROL_DIR</key>
     <string>__CONTROL_DIR__</string>
   </dict>
 

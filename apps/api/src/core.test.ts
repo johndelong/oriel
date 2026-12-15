@@ -18,7 +18,7 @@ import {
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 
-process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'hearth-core-')), 'test.db');
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'oriel-core-')), 'test.db');
 
 const { db } = await import('./db/index.js');
 const { clearPin, pinIsSet, setPin, verifyPin } = await import('./auth.js');
@@ -428,7 +428,7 @@ describe('who tagging', () => {
     assert.equal(extractWhoNames('No tag here'), null);
   });
 
-  test('a tag naming no one Hearth recognizes reads the same as no tag', () => {
+  test('a tag naming no one Oriel recognizes reads the same as no tag', () => {
     assert.deepEqual(whoFromDescription('Who: Not A Real Person', roster), []);
     assert.deepEqual(whoFromDescription(null, roster), []);
   });

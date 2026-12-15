@@ -5,19 +5,19 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
-  hearth:
+  oriel:
     # update.sh sets APP_VERSION to the release tag it is installing.
-    image: ${HEARTH_IMAGE:-ghcr.io/johndelong/hearth}:${APP_VERSION:-latest}
-    container_name: hearth
+    image: ${ORIEL_IMAGE:-ghcr.io/johndelong/oriel}:${APP_VERSION:-latest}
+    container_name: oriel
     restart: unless-stopped
     ports:
       - '8080:8080'
     volumes:
-      - hearth-data:/data
+      - oriel-data:/data
       # How the dashboard reaches the host's update agent: it writes a request
       # here, the agent writes back what happened. Harmless when no agent is
       # installed — the directory is simply empty and the button stays hidden.
-      - ${HEARTH_CONTROL_DIR:-./.hearth-control}:/control
+      - ${ORIEL_CONTROL_DIR:-./.oriel-control}:/control
     environment:
       # Timezone drives chore resets and the day view, so set it to local time.
       TZ: ${TZ:-UTC}
@@ -29,7 +29,10 @@ services:
       COOKIE_SECRET: ${COOKIE_SECRET:-change-me}
       # Optional: only raises GitHub's rate limit for the release check.
       UPDATE_CHECK_TOKEN: ${UPDATE_CHECK_TOKEN:-}
-      UPDATE_REPO: ${UPDATE_REPO:-johndelong/hearth}
+      UPDATE_REPO: ${UPDATE_REPO:-johndelong/oriel}
 
 volumes:
-  hearth-data:
+  oriel-data:
+    # Named explicitly so the household data does not depend on the name of
+    # the directory compose runs from.
+    name: oriel-data

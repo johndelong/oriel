@@ -7,7 +7,7 @@ import cookie from '@fastify/cookie';
 import Fastify from 'fastify';
 import { homeAlertActive, homeStatusNotable } from '@dashboard/shared';
 
-process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'hearth-home-')), 'test.db');
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'oriel-home-')), 'test.db');
 
 const { schemaVersion } = await import('../db/index.js');
 const { clearPin, setPin } = await import('../auth.js');

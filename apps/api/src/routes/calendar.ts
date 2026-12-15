@@ -173,7 +173,7 @@ export async function calendarRoutes(app: FastifyInstance): Promise<void> {
         });
         // A whole-series patch's response describes the master, not this
         // instance's own row — applying it would cache a phantom event under
-        // the master's id, one Hearth never otherwise stores.
+        // the master's id, one Oriel never otherwise stores.
         if (!wholeSeries) applyEvent(cal.id, res.data);
 
         await syncCalendar(cal.id);
@@ -312,7 +312,7 @@ function toGoogleEvent(input: Partial<EventInput>): calendar_v3.Schema$Event {
     body.end = input.allDay ? { date: input.end.slice(0, 10) } : { dateTime: input.end };
   }
   // `personIds`, `recurrence` and `scope` are deliberately absent: the first is
-  // Hearth's alone, and the other two are handled by their callers, which know
+  // Oriel's alone, and the other two are handled by their callers, which know
   // whether they are addressing an instance or the series behind it.
   return body;
 }

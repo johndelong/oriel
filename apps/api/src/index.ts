@@ -37,6 +37,9 @@ seedIfEmpty();
  * calls it already makes, so noticing a deploy costs no extra requests.
  */
 app.addHook('onSend', async (_request, reply) => {
+  reply.header('x-oriel-version', CURRENT_VERSION);
+  // Clients loaded before the rename read the old name; without it they never
+  // notice the deploy and keep running stale code until someone reloads.
   reply.header('x-hearth-version', CURRENT_VERSION);
 });
 

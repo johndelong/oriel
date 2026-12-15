@@ -49,7 +49,7 @@ export function onServerVersion(fn: (version: string) => void): () => void {
 }
 
 function noteVersion(res: Response): void {
-  const seen = res.headers.get('x-hearth-version');
+  const seen = res.headers.get('x-oriel-version');
   if (!seen || seen === serverVersion) return;
   serverVersion = seen;
   for (const fn of versionListeners) fn(seen);

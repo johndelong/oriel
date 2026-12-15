@@ -46,7 +46,7 @@ export function EventEditor({
   const [calendarId, setCalendarId] = useState(event?.calendarId ?? '');
   const [title, setTitle] = useState(event?.title ?? '');
   const [location, setLocation] = useState(event?.location ?? '');
-  // The Who: tag Hearth reads people out of is not a note anyone wrote, so it
+  // The Who: tag Oriel reads people out of is not a note anyone wrote, so it
   // is stripped from what shows here — the picker above already says who.
   const [description, setDescription] = useState(visibleNotes(event?.description ?? null));
   const [personIds, setPersonIds] = useState<string[]>(event?.personIds ?? []);

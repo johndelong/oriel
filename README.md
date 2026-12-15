@@ -16,11 +16,11 @@ controls can be protected with a PIN.
 Oriel is distributed as a container image. The host needs Docker and curl:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/johndelong/hearth/main/scripts/install.sh | bash
-cd ~/hearth
+curl -fsSL https://raw.githubusercontent.com/johndelong/oriel/main/scripts/install.sh | bash
+cd ~/oriel
 ```
 
-Edit `~/hearth/.env` and set at least:
+Edit `~/oriel/.env` and set at least:
 
 ```dotenv
 TZ=America/Detroit
@@ -34,8 +34,12 @@ Then start Oriel:
 ```
 
 Open `http://your-host.local:8080` on each tablet or wall display and add it to
-the home screen. Household data is stored in the `hearth-data` Docker volume and
+the home screen. Household data is stored in the `oriel-data` Docker volume and
 survives application updates.
+
+An install from before the rename (in `~/hearth`) moves over with
+`./scripts/migrate-from-hearth.sh`. It copies the data into the `oriel-data`
+volume and leaves the old volume and a backup in place.
 
 The optional macOS update agent enables the update button inside Settings:
 
@@ -87,7 +91,7 @@ computer's browser.
    http://localhost:8080/api/google/callback
    ```
 
-4. Add the credentials to `~/hearth/.env`:
+4. Add the credentials to `~/oriel/.env`:
 
    ```dotenv
    GOOGLE_CLIENT_ID=your-client-id
@@ -136,11 +140,11 @@ npm start
 | `TRUST_PROXY` | `false` | Enable only behind a trusted reverse proxy |
 | `TZ` | system timezone | Chore reset and calendar day boundaries |
 | `APP_VERSION` | `dev` | Version reported by the server |
-| `UPDATE_REPO` | `johndelong/hearth` | GitHub repository used for update checks |
+| `UPDATE_REPO` | `johndelong/oriel` | GitHub repository used for update checks |
 | `UPDATE_CHECK_TOKEN` | — | Optional GitHub token for a higher rate limit |
-| `HEARTH_IMAGE` | `ghcr.io/johndelong/hearth` | Container image installed by the updater |
+| `ORIEL_IMAGE` | `ghcr.io/johndelong/oriel` | Container image installed by the updater |
 | `UPDATE_CONTROL_DIR` | `/control` | Container-side update-agent directory |
-| `HEARTH_CONTROL_DIR` | `./.hearth-control` | Host-side update-agent directory |
+| `ORIEL_CONTROL_DIR` | `./.oriel-control` | Host-side update-agent directory |
 
 Oriel is intended for a trusted home network. Put it behind HTTPS and normal
 network access controls before exposing it outside that network.
