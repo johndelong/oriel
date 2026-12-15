@@ -143,7 +143,7 @@ export const eventBody = {
     // Bounded here rather than left to Google, whose rejection would surface as
     // a 500 on a request that was always going to be refused.
     location: nullableText(1024), description: nullableText(8192),
-    // Hearth's own, never forwarded to Google — see migration 018.
+    // Oriel's own, never forwarded to Google — see migration 018.
     personIds: { type: 'array', uniqueItems: true, maxItems: 64, items: { type: 'string', minLength: 1 } },
     recurrence: { anyOf: [recurrence, { type: 'null' }] },
     /** Which of a repeating event a write is aimed at. */

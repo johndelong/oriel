@@ -1,6 +1,6 @@
-# Hearth contributor instructions
+# Oriel contributor instructions
 
-Hearth is a local-first household dashboard for Google Calendar and chore
+Oriel is a local-first household dashboard for Google Calendar and chore
 boards. It runs as a React client served by a Fastify API with SQLite storage.
 
 ## Working conventions

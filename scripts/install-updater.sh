@@ -15,9 +15,9 @@
 
 set -euo pipefail
 
-HEARTH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CONTROL_DIR="${HEARTH_CONTROL_DIR:-$HEARTH_DIR/.hearth-control}"
-LABEL="com.hearth.updater"
+ORIEL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONTROL_DIR="${ORIEL_CONTROL_DIR:-$ORIEL_DIR/.oriel-control}"
+LABEL="com.oriel.updater"
 PLIST="$HOME/Library/LaunchAgents/${LABEL}.plist"
 DOMAIN="gui/$(id -u)"
 
@@ -53,10 +53,10 @@ DOCKER_DIR="$(dirname "$(command -v docker)")"
 case ":$AGENT_PATH:" in *":$DOCKER_DIR:"*) ;; *) AGENT_PATH="$DOCKER_DIR:$AGENT_PATH" ;; esac
 
 info "Writing $PLIST"
-sed -e "s|__HEARTH_DIR__|$HEARTH_DIR|g" \
+sed -e "s|__ORIEL_DIR__|$ORIEL_DIR|g" \
     -e "s|__CONTROL_DIR__|$CONTROL_DIR|g" \
     -e "s|__PATH__|$AGENT_PATH|g" \
-    "$HEARTH_DIR/scripts/updater/${LABEL}.plist" > "$PLIST"
+    "$ORIEL_DIR/scripts/updater/${LABEL}.plist" > "$PLIST"
 
 # bootout first so re-running this picks up a moved install or a changed PATH.
 launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
@@ -67,7 +67,7 @@ launchctl bootstrap "$DOMAIN" "$PLIST" || fail "launchctl refused to load $PLIST
 cat > "$CONTROL_DIR/agent.json" <<JSON
 {
   "label": "${LABEL}",
-  "hearthDir": "${HEARTH_DIR}",
+  "orielDir": "${ORIEL_DIR}",
   "installedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
 JSON

@@ -13,7 +13,7 @@ import type { calendar_v3 } from 'googleapis';
  * The database is real rather than mocked on purpose: the things worth proving
  * here are what survives a commit, which a fake store could not tell us.
  */
-process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'hearth-sync-')), 'test.db');
+process.env.DATABASE_PATH = join(mkdtempSync(join(tmpdir(), 'oriel-sync-')), 'test.db');
 
 const { db } = await import('../db/index.js');
 const {

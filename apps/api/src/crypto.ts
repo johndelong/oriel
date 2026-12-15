@@ -1,6 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 const PREFIX = 'enc:v1:';
+// The fallback predates the rename; changing it would orphan credentials
+// already encrypted under it.
 const key = createHash('sha256')
   .update(process.env.CREDENTIAL_ENCRYPTION_KEY ?? process.env.COOKIE_SECRET ?? 'hearth-dev-secret')
   .digest();

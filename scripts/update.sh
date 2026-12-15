@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Move Hearth to a release.
+# Move Oriel to a release.
 #
 #   ./scripts/update.sh              # the newest release
 #   ./scripts/update.sh v0.3.0       # a specific release, i.e. roll back on purpose
@@ -12,33 +12,33 @@
 # whole requirement.
 #
 # `--requested` is how the launchd agent calls this: the dashboard writes
-# .hearth-control/request.json, launchd notices, and this runs. Every other
+# .oriel-control/request.json, launchd notices, and this runs. Every other
 # invocation is a person at a terminal, and works with no agent installed.
 #
-# Progress is written to .hearth-control/status.json so the dashboard can show
-# it, and the full output to .hearth-control/update.log.
+# Progress is written to .oriel-control/status.json so the dashboard can show
+# it, and the full output to .oriel-control/update.log.
 
 set -euo pipefail
 
 # The install directory: this file lives in scripts/ beside docker-compose.yml.
-HEARTH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$HEARTH_DIR"
+ORIEL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ORIEL_DIR"
 
 [ -f docker-compose.yml ] || {
-  printf 'No docker-compose.yml beside %s\n' "$HEARTH_DIR" >&2
+  printf 'No docker-compose.yml beside %s\n' "$ORIEL_DIR" >&2
   exit 1
 }
 
 # .env is where the agent learns everything: it inherits almost no environment.
 # Read only the keys wanted here; compose reads the same file for the rest.
 env_value() {
-  [ -f "$HEARTH_DIR/.env" ] || return 0
-  sed -n "s/^[[:space:]]*$1=//p" "$HEARTH_DIR/.env" | tail -n1 | tr -d '"'"'"'\r'
+  [ -f "$ORIEL_DIR/.env" ] || return 0
+  sed -n "s/^[[:space:]]*$1=//p" "$ORIEL_DIR/.env" | tail -n1 | tr -d '"'"'"'\r'
 }
 
-CONTROL_DIR="${HEARTH_CONTROL_DIR:-$HEARTH_DIR/.hearth-control}"
+CONTROL_DIR="${ORIEL_CONTROL_DIR:-$ORIEL_DIR/.oriel-control}"
 REPO="${UPDATE_REPO:-$(env_value UPDATE_REPO)}"
-REPO="${REPO:-johndelong/hearth}"
+REPO="${REPO:-johndelong/oriel}"
 BASE_URL="${BASE_URL:-$(env_value BASE_URL)}"
 BASE_URL="${BASE_URL:-http://localhost:${PORT:-8080}}"
 BASE_URL="${BASE_URL%/}"
@@ -130,12 +130,12 @@ export APP_VERSION="$TARGET"
 
 status running "Downloading ${TARGET}" "$TARGET"
 info "Pulling ${TARGET}"
-docker compose pull --quiet hearth \
+docker compose pull --quiet oriel \
   || fail "Could not pull ${TARGET} — still running the previous version"
 
 status running "Starting ${TARGET}" "$TARGET"
 info "Starting ${TARGET}"
-docker compose up -d || fail "Could not start ${TARGET} — check: docker compose logs hearth"
+docker compose up -d || fail "Could not start ${TARGET} — check: docker compose logs oriel"
 
 status running "Waiting for ${TARGET} to come up" "$TARGET"
 info "Waiting for ${BASE_URL}"
@@ -147,8 +147,8 @@ done
 
 if [ "$(running_version || true)" != "$TARGET" ]; then
   warn "Logs from the new container:"
-  docker compose logs --tail 40 hearth || true
-  fail "${TARGET} did not come up within ${HEALTH_TIMEOUT}s — check: docker compose logs hearth"
+  docker compose logs --tail 40 oriel || true
+  fail "${TARGET} did not come up within ${HEALTH_TIMEOUT}s — check: docker compose logs oriel"
 fi
 
 info "Now running ${TARGET}"

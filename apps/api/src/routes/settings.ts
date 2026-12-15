@@ -76,7 +76,7 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/backup', {
     preHandler: requireParent,
     handler: async (_request, reply) => {
-      const path = join(tmpdir(), `hearth-backup-${process.pid}-${Date.now()}.db`);
+      const path = join(tmpdir(), `oriel-backup-${process.pid}-${Date.now()}.db`);
       const escaped = path.replaceAll("'", "''");
       db.exec(`VACUUM INTO '${escaped}'`);
       try {
