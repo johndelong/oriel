@@ -1,6 +1,6 @@
-# Hearth
+# Oriel
 
-Hearth is a private, wall-mounted family dashboard for shared calendars and
+Oriel is a private, wall-mounted family dashboard for shared calendars and
 kids' chore boards. It syncs Google Calendar into a local cache, keeps chore and
 reward data in SQLite, and is designed for full-screen touch displays and
 tablets on a home network.
@@ -13,7 +13,7 @@ controls can be protected with a PIN.
 
 ## Install at home
 
-Hearth is distributed as a container image. The host needs Docker and curl:
+Oriel is distributed as a container image. The host needs Docker and curl:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johndelong/hearth/main/scripts/install.sh | bash
@@ -27,7 +27,7 @@ TZ=America/Detroit
 COOKIE_SECRET=replace-with-a-long-random-value
 ```
 
-Then start Hearth:
+Then start Oriel:
 
 ```bash
 ./scripts/update.sh
@@ -42,6 +42,38 @@ The optional macOS update agent enables the update button inside Settings:
 ```bash
 ./scripts/install-updater.sh
 ```
+
+## Android wall display
+
+`apps/android` is a Capacitor app that loads Oriel from your server, keeps the
+screen on, and hides the system bars. Server changes reach it without a new
+APK. Building it needs JDK 21 and the Android SDK, from Android Studio or the
+SDK command-line tools. Point `JAVA_HOME` at the JDK and `ANDROID_HOME` at the
+SDK, then build against your server's address:
+
+```bash
+cd apps/android
+ORIEL_SERVER_URL=http://your-host.local:8080 npm run apk
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. To
+install it, turn on Developer options and USB debugging on the device, connect
+it, and run `adb install -r` with that path. Alternatively, copy the APK to the
+device and open it, allowing installs from unknown sources when asked. The
+server address is fixed when the app is built, so rebuild if it changes.
+
+To open Oriel when the device boots, allow it to display over other apps, either
+in Android's app settings or with
+`adb shell appops set com.johndelong.oriel SYSTEM_ALERT_WINDOW allow`.
+
+To keep wireless debugging on across reboots, grant
+`adb shell pm grant com.johndelong.oriel android.permission.WRITE_SECURE_SETTINGS`;
+Oriel then turns it back on at boot. Its port changes at every boot, and
+`./connect.sh <device-ip>` finds it and reconnects a computer already paired
+with the device.
+
+Google blocks sign-in from embedded browsers, so connect Google Calendar from a
+computer's browser.
 
 ## Google Calendar
 
@@ -62,7 +94,7 @@ The optional macOS update agent enables the update button inside Settings:
    GOOGLE_CLIENT_SECRET=your-client-secret
    ```
 
-5. Restart Hearth, open it through `http://localhost:8080` on the host, and use
+5. Restart Oriel, open it through `http://localhost:8080` on the host, and use
    **Settings › Calendar › Add a Google account**. If the host has no browser,
    forward the port from another computer:
 
@@ -110,5 +142,5 @@ npm start
 | `UPDATE_CONTROL_DIR` | `/control` | Container-side update-agent directory |
 | `HEARTH_CONTROL_DIR` | `./.hearth-control` | Host-side update-agent directory |
 
-Hearth is intended for a trusted home network. Put it behind HTTPS and normal
+Oriel is intended for a trusted home network. Put it behind HTTPS and normal
 network access controls before exposing it outside that network.

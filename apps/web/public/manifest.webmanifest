@@ -1,6 +1,6 @@
 {
-  "name": "Hearth Family Dashboard",
-  "short_name": "Hearth",
+  "name": "Oriel Family Dashboard",
+  "short_name": "Oriel",
   "description": "A local family calendar and chore dashboard.",
   "start_url": "/",
   "display": "standalone",

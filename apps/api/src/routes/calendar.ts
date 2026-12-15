@@ -332,7 +332,7 @@ function validateEvent(input: Partial<EventInput>, partial = false): string | nu
 }
 
 function closingPage(message: string): string {
-  return `<!doctype html><meta charset="utf-8"><title>Hearth</title>
+  return `<!doctype html><meta charset="utf-8"><title>Oriel</title>
 <body style="font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0;background:#f4f5f8;color:#1e2230">
 <div style="text-align:center;max-width:30rem;padding:2rem">
   <p style="font-size:1.1rem">${escapeHtml(message)}</p>

@@ -184,13 +184,13 @@ function HomeSection({ say }: Pick<Props, 'say'>) {
   const tone = status.state === 'connected' ? 'Connected' : status.state === 'connecting' ? 'Connecting…' : status.state === 'error' ? 'Connection unavailable' : 'Disconnected';
   return (
     <>
-      <Panel title="Home Assistant" sub="Connect Hearth to the Home Assistant server on your network">
+      <Panel title="Home Assistant" sub="Connect Oriel to the Home Assistant server on your network">
         {!loading && (!status.configured || editing) && (
           <>
             <Field label="Home Assistant URL" sub="For example, http://homeassistant.local:8123">
               <input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="http://homeassistant.local:8123" style={fieldStyle} inputMode="url" />
             </Field>
-            <Field label="Long-lived access token" sub="Create one at the bottom of your Home Assistant profile page. Hearth encrypts it and never sends it to the dashboard.">
+            <Field label="Long-lived access token" sub="Create one at the bottom of your Home Assistant profile page. Oriel encrypts it and never sends it to the dashboard.">
               <input value={token} onChange={(event) => setToken(event.target.value)} placeholder={status.configured ? 'Paste a new token' : 'Paste access token'} style={fieldStyle} type="password" autoComplete="off" />
             </Field>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
@@ -1154,7 +1154,7 @@ function ImmichPhotos({ settings, say, onSettingsChange }: Pick<Props, 'settings
             <div style={{ fontSize: 15, color: 'var(--danger)', fontWeight: 750 }}>This API key can list albums but cannot display photos. Replace it with one that includes Asset View access.</div>
           )}
           {health === 'error' && (
-            <div style={{ fontSize: 15, color: 'var(--danger)', fontWeight: 750 }}>Hearth could not load a photo from Immich. Check the server and API key.</div>
+            <div style={{ fontSize: 15, color: 'var(--danger)', fontWeight: 750 }}>Oriel could not load a photo from Immich. Check the server and API key.</div>
           )}
           <ChipRow
             label="Transition"
