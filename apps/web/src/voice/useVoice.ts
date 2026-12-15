@@ -21,10 +21,16 @@ function nativeVoice(): OrielVoicePlugin | null {
 export type VoicePhase = 'off' | 'waiting' | 'listening' | 'thinking' | 'speaking';
 
 export interface VoiceLine {
-  role: 'user' | 'assistant';
+  /** `working` is what happens behind the scenes: tool calls and the brain's own status. Shown, never spoken. */
+  role: 'user' | 'assistant' | 'working';
   text: string;
   partial: boolean;
+  /** For a tool call, so its finish updates the line its start added. */
+  id?: string;
 }
+
+/** Enough to follow one exchange; older lines scroll away with the card. */
+const MAX_LINES = 12;
 
 export interface VoiceState {
   phase: VoicePhase;
@@ -111,12 +117,29 @@ export function useVoice(): Voice {
           setState((s) => {
             let lines = s.lines;
             // A new question starts a fresh exchange on screen.
-            if (speaker === 'user' && lines.at(-1)?.role === 'assistant') lines = [];
-            // A partial is replaced as it grows, never repeated.
-            const last = lines.at(-1);
-            if (last?.role === speaker && last.partial) lines = lines.slice(0, -1);
-            return { ...s, lines: text ? [...lines, { role: speaker, text, partial }].slice(-4) : lines };
+            if (speaker === 'user' && lines.some((l) => l.role === 'assistant')) lines = [];
+            // A partial is replaced in place as it grows, never repeated, even
+            // when working lines have arrived since it started.
+            const growing = lines.findLastIndex((l) => l.role === speaker && l.partial);
+            if (growing >= 0) {
+              const next = text ? lines.map((l, i) => (i === growing ? { role: speaker, text, partial } : l)) : lines.filter((_, i) => i !== growing);
+              return { ...s, lines: next };
+            }
+            return { ...s, lines: text ? [...lines, { role: speaker, text, partial }].slice(-MAX_LINES) : lines };
           });
+        }),
+        client.on('activity', ({ id, phase, text, ok }) => {
+          if (!inSession || !text) return;
+          setState((s) => {
+            const line: VoiceLine = { role: 'working', text: phase === 'finished' && !ok ? `${text} (failed)` : text, partial: false, id };
+            const at = id ? s.lines.findIndex((l) => l.role === 'working' && l.id === id) : -1;
+            if (at >= 0) return { ...s, lines: s.lines.map((l, i) => (i === at ? line : l)) };
+            return { ...s, lines: [...s.lines, line].slice(-MAX_LINES) };
+          });
+        }),
+        client.on('status', ({ text }) => {
+          if (!inSession || !text) return;
+          setState((s) => ({ ...s, lines: [...s.lines, { role: 'working' as const, text, partial: false }].slice(-MAX_LINES) }));
         }),
         client.on('playback_done', () => {
           replyPlaying = false;

@@ -1,12 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { EASE, col } from '../theme';
 import { Icon, IconButton } from '../components/ui';
-import type { Voice } from './useVoice';
+import type { Voice, VoiceLine } from './useVoice';
 
 const LABELS: Record<'listening' | 'thinking' | 'speaking', string> = {
   listening: 'Listening…',
   thinking: 'Thinking…',
   speaking: 'Speaking',
+};
+
+// What Rhys says reads darkest; the question and the working behind the
+// answer recede, the working most of all, since none of it is spoken.
+const LINE_STYLES: Record<VoiceLine['role'], CSSProperties> = {
+  user: { fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--ink2)' },
+  working: { fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--ink2)', opacity: 0.7 },
+  assistant: { fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--ink)' },
 };
 
 /** Shown only during a conversation; the dashboard is untouched while waiting for the wake word. */
@@ -71,9 +79,7 @@ export function VoicePanel({ voice, night }: { voice: Voice; night: boolean }) {
             style={{
               margin: 0,
               overflowWrap: 'anywhere',
-              fontSize: line.role === 'assistant' ? 'var(--text-lg)' : 'var(--text-md)',
-              fontWeight: line.role === 'assistant' ? 700 : 500,
-              color: line.role === 'user' ? 'var(--ink2)' : 'var(--ink)',
+              ...LINE_STYLES[line.role],
             }}
           >
             {line.text}
