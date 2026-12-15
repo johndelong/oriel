@@ -62,6 +62,10 @@ it, and run `adb install -r` with that path. Alternatively, copy the APK to the
 device and open it, allowing installs from unknown sources when asked. The
 server address is fixed when the app is built, so rebuild if it changes.
 
+To open Oriel when the device boots, allow it to display over other apps, either
+in Android's app settings or with
+`adb shell appops set com.johndelong.oriel SYSTEM_ALERT_WINDOW allow`.
+
 Google blocks sign-in from embedded browsers, so connect Google Calendar from a
 computer's browser.
 
