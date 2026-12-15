@@ -33,6 +33,11 @@ export interface VoiceState {
   error: string | null;
 }
 
+export interface Voice extends VoiceState {
+  /** Ends the conversation now, stopping any reply, and goes back to waiting for the wake word. */
+  dismiss: () => void;
+}
+
 /**
  * After a reply finishes, keep streaming this long so a follow-up does not need
  * the wake word again. Also how long a wake with nothing said after it lasts.
@@ -50,9 +55,10 @@ function decode(base64: string): Int16Array {
  * Connects the on-device wake word to the voice engine. Audio reaches this page
  * only once the wake word has fired; until then it never leaves the app.
  */
-export function useVoice(): VoiceState {
+export function useVoice(): Voice {
   const [state, setState] = useState<VoiceState>({ phase: 'off', lines: [], error: null });
   const clientRef = useRef<VoiceSatelliteClient | null>(null);
+  const dismissRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const plugin = nativeVoice();
@@ -60,16 +66,24 @@ export function useVoice(): VoiceState {
     let cancelled = false;
     let inSession = false;
     let followUp: number | undefined;
+    // The display cannot listen and speak at once well enough for talking over
+    // a reply to work: its echo cancellation leaves enough of the reply in the
+    // microphone to interrupt itself. So the microphone is deaf from the moment
+    // a reply starts until it has finished playing, and the follow-up window
+    // is where the next thing gets said.
+    let replyPlaying = false;
     const removers: Array<() => void> = [];
 
     const endSession = () => {
       window.clearTimeout(followUp);
+      replyPlaying = false;
       if (!inSession) return;
       inSession = false;
       clientRef.current?.closeMic();
       void plugin.endSession();
       setState((s) => ({ ...s, phase: 'waiting' }));
     };
+    dismissRef.current = endSession;
     const armFollowUp = () => {
       window.clearTimeout(followUp);
       followUp = window.setTimeout(endSession, FOLLOW_UP_MS);
@@ -85,6 +99,7 @@ export function useVoice(): VoiceState {
       removers.push(
         client.on('state', (engine) => {
           if (!inSession) return;
+          if (engine === 'speaking') replyPlaying = true;
           if (engine === 'listening' || engine === 'thinking' || engine === 'speaking') {
             window.clearTimeout(followUp);
             setState((s) => ({ ...s, phase: engine }));
@@ -104,6 +119,7 @@ export function useVoice(): VoiceState {
           });
         }),
         client.on('playback_done', () => {
+          replyPlaying = false;
           if (inSession) armFollowUp();
           setState((s) => (inSession ? { ...s, phase: 'listening' } : s));
         }),
@@ -122,9 +138,12 @@ export function useVoice(): VoiceState {
           setState({ phase: 'listening', lines: [], error: null });
           armFollowUp();
         }),
-        plugin.addListener('audio', ({ pcm16 }) => client.pushAudio(decode(pcm16))),
+        plugin.addListener('audio', ({ pcm16 }) => {
+          if (!replyPlaying) client.pushAudio(decode(pcm16));
+        }),
         plugin.addListener('sessionEnded', () => {
           inSession = false;
+          replyPlaying = false;
           window.clearTimeout(followUp);
           client.closeMic();
           setState((s) => ({ ...s, phase: 'waiting' }));
@@ -144,8 +163,9 @@ export function useVoice(): VoiceState {
       removers.forEach((remove) => remove());
       clientRef.current?.disconnect();
       clientRef.current = null;
+      dismissRef.current = () => {};
     };
   }, []);
 
-  return state;
+  return { ...state, dismiss: () => dismissRef.current() };
 }
