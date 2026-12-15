@@ -344,7 +344,7 @@ export function EventEditor({
           sub={
             personIds.length
               ? 'Written into the description, so it reads right from Google too'
-              : 'Pick nobody and Hearth guesses from the calendar and title instead'
+              : 'Pick nobody and Oriel guesses from the calendar and title instead'
           }
           options={people.map((p) => ({
             id: p.id,

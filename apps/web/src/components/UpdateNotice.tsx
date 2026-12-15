@@ -91,7 +91,7 @@ export function UpdateToast({ version, onReload }: { version: string; onReload: 
         style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16.5, fontWeight: 800 }}
       >
         <Icon name="sync" size={19} />
-        {/^v\d/.test(version) ? `Hearth ${version} is ready` : 'A new version is ready'}
+        {/^v\d/.test(version) ? `Oriel ${version} is ready` : 'A new version is ready'}
       </span>
       <TapButton
         onClick={onReload}

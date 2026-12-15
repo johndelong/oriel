@@ -82,7 +82,7 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
       try {
         return reply
           .header('content-type', 'application/vnd.sqlite3')
-          .header('content-disposition', `attachment; filename="hearth-${new Date().toISOString().slice(0, 10)}.db"`)
+          .header('content-disposition', `attachment; filename="oriel-${new Date().toISOString().slice(0, 10)}.db"`)
           .send(readFileSync(path));
       } finally {
         unlinkSync(path);
