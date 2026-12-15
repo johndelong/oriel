@@ -14,7 +14,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "unicode-emoji-json": "^0.9.0",
-    "voice-satellite-web": "https://github.com/johndelong/voice-satellite-web/archive/16a3125ce2d8a85429d483c08db6a9c99177db5a.tar.gz"
+    "voice-satellite-web": "https://github.com/johndelong/voice-satellite-web/archive/5c576e4bc9755be5ed6be5a1e7e08e7435c9c257.tar.gz"
   },
   "devDependencies": {
     "@types/react": "^18.3.17",

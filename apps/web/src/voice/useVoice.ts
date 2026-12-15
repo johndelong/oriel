@@ -125,6 +125,13 @@ export function useVoice(): Voice {
               const next = text ? lines.map((l, i) => (i === growing ? { role: speaker, text, partial } : l)) : lines.filter((_, i) => i !== growing);
               return { ...s, lines: next };
             }
+            // A reply arrives as pieces while it is written, each one the next
+            // part of the same text, so they join one line rather than each
+            // starting its own.
+            const last = lines[lines.length - 1];
+            if (speaker === 'assistant' && !partial && last?.role === 'assistant' && !last.partial) {
+              return { ...s, lines: [...lines.slice(0, -1), { ...last, text: last.text + text }] };
+            }
             return { ...s, lines: text ? [...lines, { role: speaker, text, partial }].slice(-MAX_LINES) : lines };
           });
         }),
@@ -158,6 +165,10 @@ export function useVoice(): Voice {
         plugin.addListener('wake', () => {
           inSession = true;
           void client.openMic({ external: true });
+          // The device already heard the wake word. Without this the engine
+          // decides again from the transcript, and a misheard name loses the
+          // request.
+          client.startTurn();
           setState({ phase: 'listening', lines: [], error: null });
           armFollowUp();
         }),
