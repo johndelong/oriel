@@ -13,7 +13,8 @@
     "@dashboard/shared": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "unicode-emoji-json": "^0.9.0"
+    "unicode-emoji-json": "^0.9.0",
+    "voice-satellite-web": "https://github.com/johndelong/voice-satellite-web/archive/f6565db33e07f567369064008f5d7bce38bdb43f.tar.gz"
   },
   "devDependencies": {
     "@types/react": "^18.3.17",

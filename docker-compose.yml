@@ -30,6 +30,9 @@ services:
       # Optional: only raises GitHub's rate limit for the release check.
       UPDATE_CHECK_TOKEN: ${UPDATE_CHECK_TOKEN:-}
       UPDATE_REPO: ${UPDATE_REPO:-johndelong/oriel}
+      # Optional: a voice engine for the Android app's wake word, e.g.
+      # ws://host.docker.internal:8899/ws for one running on this host.
+      VOICE_ENGINE_URL: ${VOICE_ENGINE_URL:-}
 
 volumes:
   oriel-data:

@@ -17,6 +17,7 @@ import { settingsRoutes } from './routes/settings.js';
 import { requestUpdate, updaterInfo } from './updater.js';
 import { CURRENT_VERSION, checkNow, startVersionChecks, versionInfo } from './version.js';
 import { homeAssistant } from './home-assistant.js';
+import { attachVoiceProxy, voiceEngineTarget } from './voice-proxy.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8080);
@@ -49,6 +50,10 @@ await app.register(settingsRoutes);
 await app.register(calendarRoutes);
 await app.register(photoRoutes);
 await app.register(homeRoutes);
+
+// Optional: where the voice engine listens, as seen from this server.
+const voiceEngine = voiceEngineTarget(process.env.VOICE_ENGINE_URL);
+app.get('/api/voice', async () => ({ available: voiceEngine !== null }));
 
 app.get('/api/health', async () => ({ ok: true, version: CURRENT_VERSION, time: new Date().toISOString() }));
 
@@ -102,6 +107,8 @@ if (existsSync(webRoot)) {
 startSyncLoop();
 startVersionChecks();
 homeAssistant.start();
+
+if (voiceEngine) attachVoiceProxy(app.server, voiceEngine, app.log);
 
 try {
   await app.listen({ port: PORT, host: HOST });
