@@ -110,6 +110,10 @@ export function useVoice(): Voice {
         client.on('state', (engine) => {
           if (!inSession) return;
           if (engine === 'speaking') replyPlaying = true;
+          // Back to idle without a reply to wait for: whatever was heard was
+          // dropped or came to nothing. Nothing else would close the card, so
+          // start the same countdown a finished reply does.
+          if (engine === 'idle' && !replyPlaying) armFollowUp();
           if (engine === 'listening' || engine === 'thinking' || engine === 'speaking') {
             window.clearTimeout(followUp);
             setState((s) => ({ ...s, phase: engine }));
@@ -159,6 +163,11 @@ export function useVoice(): Voice {
         client.on('status', ({ text }) => {
           if (!inSession || !text) return;
           setState((s) => ({ ...s, lines: [...s.lines, { role: 'working' as const, text, partial: false }].slice(-MAX_LINES) }));
+        }),
+        client.on('interrupt', () => {
+          // The reply was cut off and will never report finishing, so the
+          // microphone would otherwise stay deaf for the rest of the session.
+          replyPlaying = false;
         }),
         client.on('playback_done', () => {
           replyPlaying = false;
