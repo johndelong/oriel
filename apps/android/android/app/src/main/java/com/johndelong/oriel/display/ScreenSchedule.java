@@ -7,6 +7,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import java.time.LocalTime;
@@ -129,8 +131,12 @@ public final class ScreenSchedule {
         lock.acquire(3_000);
     }
 
+    /** Posted to the main thread: plugin calls arrive on Capacitor's worker thread, and the listener touches the window. */
     private static void notifyListener(Context context) {
-        if (listener != null) listener.onSleepWindowChanged(isSleepTime(context));
+        boolean asleep = isSleepTime(context);
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (listener != null) listener.onSleepWindowChanged(asleep);
+        });
     }
 
     private static void set(AlarmManager alarms, long at, PendingIntent intent) {
