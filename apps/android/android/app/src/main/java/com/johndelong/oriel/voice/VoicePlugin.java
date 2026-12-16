@@ -63,14 +63,7 @@ public class VoicePlugin extends Plugin implements VoiceService.Listener {
             call.reject("model must be a file name in the app's wake word assets");
             return;
         }
-        VoiceService.setListener(this);
         VoiceService.start(getContext(), threshold, model);
-        call.resolve();
-    }
-
-    @PluginMethod
-    public void stop(PluginCall call) {
-        VoiceService.stop(getContext());
         call.resolve();
     }
 
@@ -79,14 +72,6 @@ public class VoicePlugin extends Plugin implements VoiceService.Listener {
     public void endSession(PluginCall call) {
         VoiceService.endCurrentSession();
         call.resolve();
-    }
-
-    @PluginMethod
-    public void status(PluginCall call) {
-        JSObject result = new JSObject();
-        result.put("running", VoiceService.isRunning());
-        result.put("permission", getPermissionState("microphone").toString());
-        call.resolve(result);
     }
 
     @Override

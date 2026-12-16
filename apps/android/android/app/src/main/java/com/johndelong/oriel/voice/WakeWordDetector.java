@@ -6,6 +6,7 @@ import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
 import java.nio.FloatBuffer;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Collections;
 
 /**
@@ -54,12 +55,12 @@ public final class WakeWordDetector implements AutoCloseable {
 
     /** Forgets everything heard so far, so audio that already fired cannot fire again. */
     public void reset() {
-        java.util.Arrays.fill(previous, 0f);
+        Arrays.fill(previous, 0f);
         melFrames.clear();
         // openWakeWord starts from a buffer of ones, not silence.
         for (int i = 0; i < EMBEDDING_WINDOW; i++) {
             float[] ones = new float[MEL_BINS];
-            java.util.Arrays.fill(ones, 1f);
+            Arrays.fill(ones, 1f);
             melFrames.add(ones);
         }
         embeddings.clear();

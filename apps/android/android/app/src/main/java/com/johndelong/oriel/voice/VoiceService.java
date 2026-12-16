@@ -75,17 +75,9 @@ public class VoiceService extends Service {
         context.startForegroundService(intent);
     }
 
-    public static void stop(Context context) {
-        context.stopService(new Intent(context, VoiceService.class));
-    }
-
     public static synchronized void setListener(Listener l) {
         listener = l;
         if (l == null && running != null) running.endSession("listener detached");
-    }
-
-    public static synchronized boolean isRunning() {
-        return running != null;
     }
 
     public static synchronized void endCurrentSession() {
@@ -157,16 +149,13 @@ public class VoiceService extends Service {
                 asset(MODEL_DIR + "embedding_model.onnx"),
                 asset(MODEL_DIR + model))) {
             Log.i(TAG, "listening for " + model + " at threshold " + threshold);
-            ArrayDeque<short[]> preRoll = new ArrayDeque<>();
-            // One recorder for both phases. Reopening it on the wake word, to
-            // switch to echo-cancelled capture, lost the words said straight
-            // after it: "hey jarvis, what's the latest news" reached the engine
-            // as the wake phrase and a gap, and was answered as something else.
-            // Echo cancellation is not needed while the page keeps the
-            // microphone deaf during a reply.
-            AudioRecord recorder = open(MediaRecorder.AudioSource.VOICE_RECOGNITION);
+            // One recorder for the wake word and the conversation: reopening it
+            // at the wake loses the words said straight after it. Echo
+            // cancellation is not needed while the page keeps the microphone
+            // deaf during a reply.
+            AudioRecord recorder = open();
             try {
-                while (!stopping) run(recorder, detector, preRoll, streaming);
+                listen(recorder, detector);
             } finally {
                 recorder.stop();
                 recorder.release();
@@ -177,25 +166,26 @@ public class VoiceService extends Service {
         }
     }
 
-    private AudioRecord open(int source) {
+    private AudioRecord open() {
         int minBuffer = AudioRecord.getMinBufferSize(WakeWordDetector.SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         AudioRecord recorder = new AudioRecord(
-            source,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
             WakeWordDetector.SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
             Math.max(minBuffer, WakeWordDetector.CHUNK * 2) * 4);
         if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
             recorder.release();
-            throw new IllegalStateException("microphone did not initialize for source " + source);
+            throw new IllegalStateException("microphone did not initialize");
         }
         recorder.startRecording();
         return recorder;
     }
 
-    /** Reads until the phase changes or the service stops. */
-    private void run(AudioRecord recorder, WakeWordDetector detector, ArrayDeque<short[]> preRoll, boolean conversation) throws Exception {
-        while (!stopping && streaming == conversation) {
+    /** Streams each chunk to the page during a session, and listens for the wake word between them. */
+    private void listen(AudioRecord recorder, WakeWordDetector detector) throws Exception {
+        ArrayDeque<short[]> preRoll = new ArrayDeque<>();
+        while (!stopping) {
             short[] chunk = new short[WakeWordDetector.CHUNK];
             int filled = 0;
             while (filled < chunk.length && !stopping) {
@@ -205,8 +195,7 @@ public class VoiceService extends Service {
             }
             if (stopping) return;
 
-            if (conversation) {
-                if (!streaming) return;
+            if (streaming) {
                 Listener l = listener();
                 if (l != null) l.onAudio(chunk);
                 if (SystemClock.elapsedRealtime() - sessionStartedAt > MAX_SESSION_MS) endSession("session too long");
@@ -232,7 +221,6 @@ public class VoiceService extends Service {
             l.onWake(score);
             for (short[] buffered : preRoll) l.onAudio(buffered);
             preRoll.clear();
-            return;
         }
     }
 
