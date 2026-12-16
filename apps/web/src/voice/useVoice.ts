@@ -27,6 +27,8 @@ export interface VoiceLine {
   partial: boolean;
   /** For a tool call, so its finish updates the line its start added. */
   id?: string;
+  /** Who asked, when the engine recognized the voice. */
+  speaker?: string;
 }
 
 /** Enough to follow one exchange; older lines scroll away with the card. */
@@ -78,6 +80,8 @@ export function useVoice(): Voice {
     // a reply starts until it has finished playing, and the follow-up window
     // is where the next thing gets said.
     let replyPlaying = false;
+    // The engine names who it heard just before it sends what they said.
+    let heardFrom: string | undefined;
     const removers: Array<() => void> = [];
 
     const endSession = () => {
@@ -111,9 +115,17 @@ export function useVoice(): Voice {
             setState((s) => ({ ...s, phase: engine }));
           }
         }),
+        client.on('speaker', ({ name }) => {
+          heardFrom = name ?? undefined;
+        }),
         client.on('transcript', ({ role, text, partial }) => {
           if (role !== 'user' && role !== 'assistant') return;
           const speaker: VoiceLine['role'] = role;
+          let from: string | undefined;
+          if (speaker === 'user' && !partial) {
+            from = heardFrom;
+            heardFrom = undefined;
+          }
           setState((s) => {
             let lines = s.lines;
             // A new question starts a fresh exchange on screen.
@@ -122,7 +134,7 @@ export function useVoice(): Voice {
             // when working lines have arrived since it started.
             const growing = lines.findLastIndex((l) => l.role === speaker && l.partial);
             if (growing >= 0) {
-              const next = text ? lines.map((l, i) => (i === growing ? { role: speaker, text, partial } : l)) : lines.filter((_, i) => i !== growing);
+              const next = text ? lines.map((l, i) => (i === growing ? { role: speaker, text, partial, speaker: from } : l)) : lines.filter((_, i) => i !== growing);
               return { ...s, lines: next };
             }
             // A reply arrives as pieces while it is written, each one the next
@@ -132,7 +144,7 @@ export function useVoice(): Voice {
             if (speaker === 'assistant' && !partial && last?.role === 'assistant' && !last.partial) {
               return { ...s, lines: [...lines.slice(0, -1), { ...last, text: last.text + text }] };
             }
-            return { ...s, lines: text ? [...lines, { role: speaker, text, partial }].slice(-MAX_LINES) : lines };
+            return { ...s, lines: text ? [...lines, { role: speaker, text, partial, speaker: from }].slice(-MAX_LINES) : lines };
           });
         }),
         client.on('activity', ({ id, phase, text, ok }) => {

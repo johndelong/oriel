@@ -82,6 +82,11 @@ export function VoicePanel({ voice, night }: { voice: Voice; night: boolean }) {
               ...LINE_STYLES[line.role],
             }}
           >
+            {line.speaker && (
+              <span style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--ink2)', marginBottom: 'var(--space-1)' }}>
+                {line.speaker}
+              </span>
+            )}
             {line.text}
           </p>
         ))}
