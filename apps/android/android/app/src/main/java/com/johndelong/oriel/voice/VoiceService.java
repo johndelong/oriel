@@ -158,22 +158,18 @@ public class VoiceService extends Service {
                 asset(MODEL_DIR + model))) {
             Log.i(TAG, "listening for " + model + " at threshold " + threshold);
             ArrayDeque<short[]> preRoll = new ArrayDeque<>();
-            // The two phases want different capture: the wake word model was
-            // trained on unprocessed speech, while a conversation needs echo
-            // cancellation so the engine does not hear its own replies. Reopening
-            // the recorder at each switch costs a few tens of milliseconds, which
-            // the pre-roll covers on the way in.
-            while (!stopping) {
-                boolean conversation = streaming;
-                AudioRecord recorder = open(conversation
-                    ? MediaRecorder.AudioSource.VOICE_COMMUNICATION
-                    : MediaRecorder.AudioSource.VOICE_RECOGNITION);
-                try {
-                    run(recorder, detector, preRoll, conversation);
-                } finally {
-                    recorder.stop();
-                    recorder.release();
-                }
+            // One recorder for both phases. Reopening it on the wake word, to
+            // switch to echo-cancelled capture, lost the words said straight
+            // after it: "hey jarvis, what's the latest news" reached the engine
+            // as the wake phrase and a gap, and was answered as something else.
+            // Echo cancellation is not needed while the page keeps the
+            // microphone deaf during a reply.
+            AudioRecord recorder = open(MediaRecorder.AudioSource.VOICE_RECOGNITION);
+            try {
+                while (!stopping) run(recorder, detector, preRoll, streaming);
+            } finally {
+                recorder.stop();
+                recorder.release();
             }
         } catch (Exception e) {
             Log.e(TAG, "voice listener failed", e);
