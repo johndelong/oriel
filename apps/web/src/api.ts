@@ -150,6 +150,14 @@ export interface HomeAssistantStatus {
   lastErrorAt: string | null;
 }
 
+export interface VoiceStatus {
+  url: string | null;
+  state: 'not-configured' | 'connected' | 'unreachable';
+  error: string | null;
+  /** Displays connected to the engine through Oriel right now. */
+  displays: number;
+}
+
 export type ImmichHealth = 'ready' | 'disconnected' | 'no-album' | 'needs-asset-view' | 'error';
 
 export const api = {
@@ -239,6 +247,9 @@ export const api = {
   homeConfig: () => call<HomeAssistantStatus>('/api/home/config'),
   saveHomeConfig: (body: { url: string; token: string }) => call<HomeAssistantStatus>('/api/home/config', { method: 'PUT', body: JSON.stringify(body) }),
   clearHomeConfig: () => del<{ ok: true }>('/api/home/config'),
+  voiceConfig: () => call<VoiceStatus>('/api/voice/config'),
+  saveVoiceConfig: (body: { url: string }) => call<VoiceStatus>('/api/voice/config', { method: 'PUT', body: JSON.stringify(body) }),
+  clearVoiceConfig: () => del<{ ok: true }>('/api/voice/config'),
   homeEntities: () => call<HomeCandidate[]>('/api/home/entities'),
   homeDevices: () => call<HomeDeviceCandidate[]>('/api/home/devices'),
   saveHomeDashboard: (items: HomeDashboardSelection[]) => call<HomeDashboard>('/api/home/dashboard', { method: 'PUT', body: JSON.stringify({ items }) }),
