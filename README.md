@@ -79,6 +79,16 @@ with the device.
 Google blocks sign-in from embedded browsers, so connect Google Calendar from a
 computer's browser.
 
+### Voice
+
+With `VOICE_ENGINE_URL` set, the Android app listens for a wake word on the
+device and, once it hears one, streams the conversation to that
+[voice engine](https://github.com/johndelong/voice-engine) through the Oriel
+server. Until then, audio never leaves the device. It needs the microphone
+permission, granted when the app first asks or with
+`adb shell pm grant com.johndelong.oriel android.permission.RECORD_AUDIO`.
+The wake word is currently "hey jarvis".
+
 ## Google Calendar
 
 1. Enable the Google Calendar API in a Google Cloud project.
@@ -145,6 +155,7 @@ npm start
 | `ORIEL_IMAGE` | `ghcr.io/johndelong/oriel` | Container image installed by the updater |
 | `UPDATE_CONTROL_DIR` | `/control` | Container-side update-agent directory |
 | `ORIEL_CONTROL_DIR` | `./.oriel-control` | Host-side update-agent directory |
+| `VOICE_ENGINE_URL` | — | `ws://` address of a voice engine, as seen from the server; enables voice on the Android app |
 
 Oriel is intended for a trusted home network. Put it behind HTTPS and normal
 network access controls before exposing it outside that network.

@@ -69,10 +69,14 @@ export function UpdateToast({ version, onReload }: { version: string; onReload: 
   return (
     <div
       style={{
+        // Centered by insets: the entrance animation replaces `transform`.
         position: 'fixed',
-        left: '50%',
+        left: 0,
+        right: 0,
         bottom: 38,
-        transform: 'translateX(-50%)',
+        width: 'fit-content',
+        maxWidth: 'calc(100vw - 2 * var(--space-page))',
+        marginInline: 'auto',
         zIndex: 130,
         display: 'flex',
         alignItems: 'center',
