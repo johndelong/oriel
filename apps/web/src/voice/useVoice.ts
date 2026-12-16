@@ -104,7 +104,7 @@ export function useVoice(): Voice {
       if (cancelled || !status.available) return;
 
       const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
-      const client = new VoiceSatelliteClient({ url: `${scheme}://${window.location.host}/api/voice/ws` });
+      const client = new VoiceSatelliteClient({ url: `${scheme}://${window.location.host}/api/voice/ws`, deviceWake: true });
       clientRef.current = client;
       removers.push(
         client.on('state', (engine) => {
