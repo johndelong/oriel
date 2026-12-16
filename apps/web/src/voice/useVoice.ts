@@ -25,6 +25,17 @@ export interface Voice extends VoiceSessionState {
   dismiss: () => void;
 }
 
+const AVAILABILITY_CHECK_MS = 60_000;
+
+async function voiceAvailable(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/voice');
+    return response.ok && (await response.json()).available === true;
+  } catch {
+    return false;
+  }
+}
+
 function decode(base64: string): Int16Array {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
@@ -47,8 +58,12 @@ export function useVoice(): Voice {
     const removers: Array<() => void> = [];
 
     void (async () => {
-      const status = await fetch('/api/voice').then((r) => (r.ok ? r.json() : { available: false })).catch(() => ({ available: false }));
-      if (cancelled || !status.available) return;
+      // Voice is set up in Settings, possibly after this page loaded.
+      while (!(await voiceAvailable())) {
+        await new Promise((resolve) => setTimeout(resolve, AVAILABILITY_CHECK_MS));
+        if (cancelled) return;
+      }
+      if (cancelled) return;
 
       const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
       const client = new VoiceSatelliteClient({ url: `${scheme}://${window.location.host}/api/voice/ws`, deviceWake: true });

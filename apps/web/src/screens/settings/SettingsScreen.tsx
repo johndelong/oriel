@@ -8,7 +8,7 @@ import {
   describeRecurrence,
 } from '@dashboard/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type Board, type HomeAssistantStatus, type ImmichAlbum, type ImmichHealth, type VersionInfo, api } from '../../api';
+import { type Board, type HomeAssistantStatus, type ImmichAlbum, type ImmichHealth, type VersionInfo, type VoiceStatus, api } from '../../api';
 import { displayVersion } from '../../components/UpdateNotice';
 import { type DisplayStatus, nativeDisplay } from '../../display';
 import { Field, Modal, fieldStyle } from '../../components/Modal';
@@ -24,7 +24,7 @@ export type SettingsSection = 'family' | 'calendar' | 'home' | 'chores' | 'point
 const SECTIONS: Array<{ id: SettingsSection; label: string; sub: string; icon: IconName }> = [
   { id: 'family', label: 'Family', sub: 'Everyone in the house', icon: 'star' },
   { id: 'calendar', label: 'Calendar', sub: 'Google accounts and subscriptions', icon: 'calendar' },
-  { id: 'home', label: 'Home', sub: 'Home Assistant connection', icon: 'home' },
+  { id: 'home', label: 'Home', sub: 'Home Assistant and voice', icon: 'home' },
   { id: 'chores', label: 'Chores', sub: 'Boards, streaks, and the chore list', icon: 'check' },
   { id: 'points', label: 'Points', sub: 'Extra jobs and rewards', icon: 'gift' },
   { id: 'display', label: 'Display', sub: 'Theme and frame mode', icon: 'bulb' },
@@ -223,12 +223,88 @@ function HomeSection({ say }: Pick<Props, 'say'>) {
         )}
         {loading && <div style={{ color: 'var(--ink2)', fontWeight: 700 }}>Checking Home Assistant…</div>}
       </Panel>
+      <VoiceSettings say={say} />
       <Panel title="Dashboard access" sub="Parents choose devices with Edit on the Home tab. Once published, their controls are available to everyone.">
         <div style={{ color: 'var(--ink2)', fontSize: 15, fontWeight: 650, lineHeight: 1.5 }}>
           A device needing attention — a triggered alarm, a low battery — always shows there and on the screen saver. A door, lock, or cover also shows its open or unlocked status on the screen saver automatically.
         </div>
       </Panel>
     </>
+  );
+}
+
+function VoiceSettings({ say }: Pick<Props, 'say'>) {
+  const [status, setStatus] = useState<VoiceStatus | null>(null);
+  const [url, setUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await api.voiceConfig();
+      setStatus(next);
+      setUrl(next.url ?? '');
+    } catch (err) {
+      say(err instanceof Error ? err.message : 'Could not load voice settings', 25);
+    }
+  }, [say]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const connect = async () => {
+    setSaving(true);
+    try {
+      setStatus(await api.saveVoiceConfig({ url }));
+      setEditing(false);
+      say('Voice connected', 148);
+    } catch (err) {
+      say(err instanceof Error ? err.message : 'Could not connect to the voice engine', 25);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const disconnect = async () => {
+    try {
+      await api.clearVoiceConfig();
+      setStatus({ url: null, state: 'not-configured', error: null, displays: 0 });
+      setUrl('');
+      setEditing(false);
+      say('Voice turned off');
+    } catch (err) {
+      say(err instanceof Error ? err.message : 'Could not turn off voice', 25);
+    }
+  };
+
+  const configured = status !== null && status.state !== 'not-configured';
+  const displays = status?.displays === 1 ? '1 display listening' : `${status?.displays ?? 0} displays listening`;
+  return (
+    <Panel title="Voice" sub="Connect the wall display's wake word to a voice engine on your network">
+      {status && (!configured || editing) && (
+        <>
+          <Field label="Voice engine address" sub="For an engine on the same computer as Oriel's server, ws://host.docker.internal:8899/ws">
+            <input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="ws://host.docker.internal:8899/ws" style={fieldStyle} inputMode="url" />
+          </Field>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            {configured && <Button onClick={() => { setEditing(false); setUrl(status.url ?? ''); }}>Cancel</Button>}
+            <Button variant="primary" disabled={saving || !url.trim()} onClick={() => void connect()}>{saving ? 'Connecting…' : 'Connect'}</Button>
+          </div>
+        </>
+      )}
+      {status && configured && !editing && (
+        <div style={{ ...rowStyle, flexWrap: 'wrap' }}>
+          <span style={{ width: 11, height: 11, borderRadius: '50%', background: status.state === 'connected' ? 'var(--success)' : 'var(--danger)' }} />
+          <div style={{ flex: 1, minWidth: 180 }}>
+            <div style={{ fontSize: 17, fontWeight: 800 }}>{status.state === 'connected' ? `Connected · ${displays}` : 'Voice engine unreachable'}</div>
+            <div style={{ fontSize: 14.5, color: 'var(--ink2)', fontWeight: 600 }}>{status.url}</div>
+            {status.error && <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{status.error}</div>}
+          </div>
+          <Button onClick={() => setEditing(true)}>Change</Button>
+          <Button onClick={() => void disconnect()}>Turn off</Button>
+        </div>
+      )}
+      {!status && <div style={{ color: 'var(--ink2)', fontWeight: 700 }}>Checking voice…</div>}
+    </Panel>
   );
 }
 

@@ -2,25 +2,64 @@ import { connect, type Socket } from 'node:net';
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import type { FastifyBaseLogger } from 'fastify';
+import { deleteRaw, getRaw, setRaw } from './store/settings.js';
 
 export const VOICE_PATH = '/api/voice/ws';
+const URL_KEY = '_voiceEngineUrl';
+const PROBE_TIMEOUT = 5_000;
 
 /**
- * The voice engine has no authentication and listens only on its own host, so
- * tablets reach it through this server instead. The pass-through works at the
- * byte level after the HTTP upgrade: the engine and the satellite speak their
- * own protocol and nothing here needs to understand it.
+ * The voice engine has no authentication and usually listens only on its own
+ * host, so displays reach it through this server. Only plain ws:// is carried:
+ * the pass-through works at the byte level after the HTTP upgrade, and the
+ * engine and the satellite speak their own protocol.
  */
-export function voiceEngineTarget(value: string | undefined): URL | null {
-  if (!value?.trim()) return null;
-  let url: URL;
+export function cleanVoiceEngineUrl(value: string): string | null {
   try {
-    url = new URL(value.trim());
+    const url = new URL(value.trim());
+    if (url.protocol !== 'ws:' || url.username || url.password || url.hash) return null;
+    return url.toString();
   } catch {
-    throw new Error(`VOICE_ENGINE_URL is not a URL: ${value}`);
+    return null;
   }
-  if (url.protocol !== 'ws:') throw new Error('VOICE_ENGINE_URL must be a ws:// address');
-  return url;
+}
+
+export function voiceEngineUrl(): string | null {
+  return getRaw(URL_KEY);
+}
+
+export function saveVoiceEngineUrl(url: string): void {
+  setRaw(URL_KEY, url);
+}
+
+export function clearVoiceEngineUrl(): void {
+  deleteRaw(URL_KEY);
+}
+
+/** Connects as a satellite would and waits for the engine's greeting. */
+export function probeVoiceEngine(url: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  return new Promise((resolve) => {
+    let socket: WebSocket;
+    const finish = (result: { ok: true } | { ok: false; error: string }) => {
+      clearTimeout(timer);
+      socket.onmessage = socket.onerror = socket.onclose = null;
+      socket.close();
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish({ ok: false, error: 'The voice engine did not answer' }), PROBE_TIMEOUT);
+    socket = new WebSocket(url);
+    socket.onmessage = (event) => {
+      let type: unknown;
+      try {
+        type = (JSON.parse(String(event.data)) as { type?: unknown }).type;
+      } catch {
+        /* not the engine */
+      }
+      finish(type === 'hello' ? { ok: true } : { ok: false, error: 'That address is not a voice engine' });
+    };
+    socket.onerror = () => finish({ ok: false, error: 'Could not reach the voice engine' });
+    socket.onclose = () => finish({ ok: false, error: 'The voice engine closed the connection' });
+  });
 }
 
 /**
@@ -38,7 +77,15 @@ export function isAllowedOrigin(origin: string | undefined, host: string | undef
   }
 }
 
-export function attachVoiceProxy(server: Server, target: URL, log: FastifyBaseLogger): void {
+let displays = 0;
+
+/** Displays connected to the engine through this server right now. */
+export function connectedDisplays(): number {
+  return displays;
+}
+
+/** Reads the engine's address on every connection, so a change in Settings applies without a restart. */
+export function attachVoiceProxy(server: Server, log: FastifyBaseLogger, target: () => string | null = voiceEngineUrl): void {
   server.on('upgrade', (request: IncomingMessage, client: Duplex, head: Buffer) => {
     const path = (request.url ?? '').split('?')[0];
     // Nothing else here speaks WebSocket; an unanswered upgrade would hang.
@@ -53,8 +100,17 @@ export function attachVoiceProxy(server: Server, target: URL, log: FastifyBaseLo
       return;
     }
 
-    const upstream: Socket = connect(Number(target.port || 80), target.hostname);
+    const address = target();
+    if (!address) {
+      client.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+      return;
+    }
+    const engine = new URL(address);
+    const upstream: Socket = connect(Number(engine.port || 80), engine.hostname);
+    let counted = false;
     const close = () => {
+      if (counted) displays -= 1;
+      counted = false;
       client.destroy();
       upstream.destroy();
     };
@@ -68,7 +124,9 @@ export function attachVoiceProxy(server: Server, target: URL, log: FastifyBaseLo
     client.on('close', close);
 
     upstream.on('connect', () => {
-      upstream.write(upgradeRequest(request, target));
+      displays += 1;
+      counted = true;
+      upstream.write(upgradeRequest(request, engine));
       if (head.length) upstream.write(head);
       upstream.pipe(client);
       client.pipe(upstream);
