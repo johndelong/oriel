@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.provider.Settings;
 import android.util.Log;
+import com.johndelong.oriel.display.ScreenSchedule;
 
 /**
  * Opens Oriel when the display boots. Android 10+ blocks activity starts from
@@ -21,6 +22,8 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
         enableWirelessDebugging(context);
+        // Alarms do not survive a reboot.
+        ScreenSchedule.reschedule(context);
         Intent launch = new Intent(context, MainActivity.class);
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(launch);

@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Board, type HomeAssistantStatus, type ImmichAlbum, type ImmichHealth, type VersionInfo, api } from '../../api';
 import { displayVersion } from '../../components/UpdateNotice';
+import { type DisplayStatus, nativeDisplay } from '../../display';
 import { Field, Modal, fieldStyle } from '../../components/Modal';
 import { MultiPickerField, PickerField } from '../../components/pickers';
 import { ScreenScroll } from '../../components/ScreenScroll';
@@ -1011,9 +1012,60 @@ function DisplaySection({ settings, say, onSettingsChange }: Props) {
         onChange={(idleMin) => void patchSettings({ idleMin })}
       />
       </Panel>
+      <NightPanel settings={settings} patchSettings={patchSettings} />
       <ImmichPhotos settings={settings} say={say} onSettingsChange={onSettingsChange} />
       <AboutPanel say={say} />
     </>
+  );
+}
+
+const CLOCK_TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+function NightPanel({ settings, patchSettings }: { settings: Settings; patchSettings: (patch: Partial<Settings>) => Promise<void> }) {
+  const [status, setStatus] = useState<DisplayStatus | null>(null);
+  const plugin = nativeDisplay();
+
+  useEffect(() => {
+    if (!plugin) return;
+    void plugin.getStatus().then(setStatus).catch(() => undefined);
+  }, [plugin, settings.screenSleep]);
+
+  const time = (label: string, key: 'screenSleepAt' | 'screenWakeAt') => (
+    <div style={rowStyle}>
+      <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 800 }}>{label}</div>
+      <input
+        type="time"
+        aria-label={label}
+        value={settings[key]}
+        onChange={(e) => {
+          if (CLOCK_TIME.test(e.target.value)) void patchSettings({ [key]: e.target.value });
+        }}
+        style={{ ...fieldStyle, width: 'auto', minWidth: 150 }}
+      />
+    </div>
+  );
+
+  return (
+    <Panel title="Night" sub="Turn the wall display's screen off overnight. A touch or the wake word turns it back on." delay={40}>
+      <ToggleRow
+        label="Screen off at night"
+        on={settings.screenSleep}
+        onChange={(screenSleep) => void patchSettings({ screenSleep })}
+      />
+      {settings.screenSleep && time('Turn off at', 'screenSleepAt')}
+      {settings.screenSleep && time('Turn on at', 'screenWakeAt')}
+      {settings.screenSleep && plugin && status && !status.adminActive && (
+        <div style={rowStyle}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 800 }}>Allow this display to turn its screen off</div>
+            <div style={{ fontSize: 14.5, color: 'var(--ink2)', fontWeight: 600 }}>
+              Until then it goes dark after the system screen timeout instead
+            </div>
+          </div>
+          <Button onClick={() => void plugin.requestAdmin().then(setStatus).catch(() => undefined)}>Allow</Button>
+        </div>
+      )}
+    </Panel>
   );
 }
 

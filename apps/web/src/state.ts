@@ -250,6 +250,7 @@ export function useAppData(): AppData {
     const timer = window.setInterval(() => {
       void api.board(boardDate ?? undefined).then(setBoard).catch(() => undefined);
       void api.people().then(setPeople).catch(() => undefined);
+      void api.settings().then(setSettings).catch(() => undefined);
     }, 60_000);
     return () => window.clearInterval(timer);
   }, [boardDate]);
@@ -258,6 +259,7 @@ export function useAppData(): AppData {
   useOnWake(() => {
     void api.board(boardDate ?? undefined).then(setBoard).catch(() => undefined);
     void api.people().then(setPeople).catch(() => undefined);
+    void api.settings().then(setSettings).catch(() => undefined);
   });
 
   // Stepping to another day refetches immediately rather than waiting on the poll.

@@ -109,6 +109,9 @@ export const eventAttendeesBody = {
   },
 } as const;
 
+/** A local wall-clock time, `HH:MM` on a 24-hour clock. */
+const clockTime = { type: 'string', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' } as const;
+
 export const settingsBody = {
   type: 'object', additionalProperties: false,
   properties: {
@@ -123,6 +126,8 @@ export const settingsBody = {
     theme: { enum: ['Auto', 'Day', 'Night'] },
     interfaceSize: { enum: ['Compact', 'Standard', 'Large'] },
     idleMin: { type: 'integer', minimum: 0, maximum: 1440 },
+    screenSleep: { type: 'boolean' },
+    screenSleepAt: clockTime, screenWakeAt: clockTime,
     photoProvider: { enum: ['none', 'immich'] },
     photoAlbumId: nullableString,
     photoDuration: { enum: [10, 20, 30, 60] },
