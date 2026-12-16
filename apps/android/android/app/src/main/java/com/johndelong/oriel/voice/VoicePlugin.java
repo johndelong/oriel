@@ -10,6 +10,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.johndelong.oriel.display.ScreenSchedule;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -76,6 +77,8 @@ public class VoicePlugin extends Plugin implements VoiceService.Listener {
 
     @Override
     public void onWake(float score) {
+        // Asking a dark panel something should light it up.
+        ScreenSchedule.turnOn(getContext());
         JSObject event = new JSObject();
         event.put("score", score);
         notifyListeners("wake", event);

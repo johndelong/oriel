@@ -261,6 +261,23 @@ describe('HTTP validation', () => {
     const response = await app.inject({ method: 'POST', url: '/api/rewards', payload: { label: 'Exploit', cost: -100 } });
     assert.equal(response.statusCode, 400);
   });
+
+  test('screen sleep times must be 24-hour HH:MM', async () => {
+    for (const bad of ['24:00', '7:30', '07:60', '07:30:00', '']) {
+      const response = await app.inject({ method: 'PATCH', url: '/api/settings', payload: { screenSleepAt: bad } });
+      assert.equal(response.statusCode, 400, bad);
+    }
+    const response = await app.inject({
+      method: 'PATCH',
+      url: '/api/settings',
+      payload: { screenSleep: true, screenSleepAt: '23:15', screenWakeAt: '00:05' },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(
+      { on: getSettings().screenSleep, at: getSettings().screenSleepAt, wake: getSettings().screenWakeAt },
+      { on: true, at: '23:15', wake: '00:05' },
+    );
+  });
 });
 
 describe('avatar selection', () => {

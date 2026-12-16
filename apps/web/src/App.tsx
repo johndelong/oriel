@@ -15,6 +15,7 @@ import { ChoresScreen } from './screens/chores/ChoresScreen';
 import { HomeScreen, type HomeEditActions } from './screens/home/HomeScreen';
 import { PrizeCatalog } from './screens/chores/PrizeCatalog';
 import { ProfileDialog } from './screens/chores/ProfileDialog';
+import { useScreenSchedule } from './display';
 import { SettingsScreen, type SettingsSection } from './screens/settings/SettingsScreen';
 import { type Tab, useAppData, useClock, useHomeData, useIdle, useNight, useToast } from './state';
 import { EASE, type IconName, MONTHS_LONG, col } from './theme';
@@ -43,6 +44,7 @@ export default function App() {
   // Reloads itself when idle; prompts when someone is using the panel.
   const version = useVersionWatch(idle);
   const voice = useVoice();
+  useScreenSchedule(settings);
 
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', night ? '#12141a' : '#f4f5f8');

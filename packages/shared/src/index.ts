@@ -340,6 +340,13 @@ export interface Settings {
   theme: ThemeMode;
   interfaceSize: 'Compact' | 'Standard' | 'Large';
   idleMin: number;
+  /**
+   * Nightly window, local `HH:MM`, when the wall display turns its screen off.
+   * Applied by the Android app; an ordinary browser ignores it.
+   */
+  screenSleep: boolean;
+  screenSleepAt: string;
+  screenWakeAt: string;
   /** The source used behind the clock in frame mode. Credentials stay server-side. */
   photoProvider: 'none' | 'immich';
   photoAlbumId: string | null;
@@ -480,6 +487,9 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'Auto',
   interfaceSize: 'Standard',
   idleMin: 5,
+  screenSleep: false,
+  screenSleepAt: '22:00',
+  screenWakeAt: '06:30',
   photoProvider: 'none',
   photoAlbumId: null,
   photoDuration: 20,
