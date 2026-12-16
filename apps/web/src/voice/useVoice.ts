@@ -114,8 +114,11 @@ export function useVoice(): Voice {
           // dropped or came to nothing. Nothing else would close the card, so
           // start the same countdown a finished reply does.
           if (engine === 'idle' && !replyPlaying) armFollowUp();
+          // Listening alone keeps the countdown running: the engine reports it
+          // as soon as the turn opens, before anyone has said a word, and a
+          // wake with nothing after it has to close on its own.
+          if (engine === 'thinking' || engine === 'speaking') window.clearTimeout(followUp);
           if (engine === 'listening' || engine === 'thinking' || engine === 'speaking') {
-            window.clearTimeout(followUp);
             setState((s) => ({ ...s, phase: engine }));
           }
         }),
@@ -125,6 +128,8 @@ export function useVoice(): Voice {
         client.on('transcript', ({ role, text, partial }) => {
           if (role !== 'user' && role !== 'assistant') return;
           const speaker: VoiceLine['role'] = role;
+          // Someone is talking, so the countdown waits for them to finish.
+          if (inSession && speaker === 'user' && text) window.clearTimeout(followUp);
           let from: string | undefined;
           if (speaker === 'user' && !partial) {
             from = heardFrom;
