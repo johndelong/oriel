@@ -34,6 +34,7 @@ export const TIME_OF_DAY_LABELS: Record<TimeOfDay, string> = {
 export type ChoreReset = 'Every night' | 'Sunday' | 'Monday';
 
 export type ThemeMode = 'Auto' | 'Day' | 'Night';
+export type VoiceSensitivity = 'Low' | 'Normal' | 'High';
 export type PhotoTransition = 'fade' | 'slide' | 'zoom' | 'none';
 export type PhotoOrder = 'shuffle' | 'album';
 export type PhotoFit = 'fill' | 'fit';
@@ -347,6 +348,11 @@ export interface Settings {
   screenSleep: boolean;
   screenSleepAt: string;
   screenWakeAt: string;
+  /**
+   * How readily the wall display's wake word fires. Lower means fewer false
+   * wakes and more repeats of the wake word. Applied by the Android app.
+   */
+  voiceSensitivity: VoiceSensitivity;
   /** The source used behind the clock in frame mode. Credentials stay server-side. */
   photoProvider: 'none' | 'immich';
   photoAlbumId: string | null;
@@ -488,6 +494,7 @@ export const DEFAULT_SETTINGS: Settings = {
   interfaceSize: 'Standard',
   idleMin: 5,
   screenSleep: false,
+  voiceSensitivity: 'Normal',
   screenSleepAt: '22:00',
   screenWakeAt: '06:30',
   photoProvider: 'none',

@@ -121,7 +121,7 @@ export function SettingsScreen(props: Props) {
           )}
           {section === 'family' && <FamilySection {...props} />}
           {section === 'calendar' && <CalendarSection {...props} />}
-          {section === 'home' && <HomeSection say={props.say} />}
+          {section === 'home' && <HomeSection say={props.say} settings={props.settings} onSettingsChange={props.onSettingsChange} />}
           {section === 'chores' && <ChoresSection {...props} />}
           {section === 'points' && <PointsSection {...props} />}
           {section === 'display' && <DisplaySection {...props} />}
@@ -132,7 +132,7 @@ export function SettingsScreen(props: Props) {
   );
 }
 
-function HomeSection({ say }: Pick<Props, 'say'>) {
+function HomeSection({ say, settings, onSettingsChange }: Pick<Props, 'say' | 'settings' | 'onSettingsChange'>) {
   const [status, setStatus] = useState<HomeAssistantStatus>({ configured: false, url: null, state: 'disconnected', lastConnectedAt: null, lastError: null, lastErrorAt: null });
   const [url, setUrl] = useState('');
   const [token, setToken] = useState('');
@@ -223,7 +223,7 @@ function HomeSection({ say }: Pick<Props, 'say'>) {
         )}
         {loading && <div style={{ color: 'var(--ink2)', fontWeight: 700 }}>Checking Home Assistant…</div>}
       </Panel>
-      <VoiceSettings say={say} />
+      <VoiceSettings say={say} settings={settings} onSettingsChange={onSettingsChange} />
       <Panel title="Dashboard access" sub="Parents choose devices with Edit on the Home tab. Once published, their controls are available to everyone.">
         <div style={{ color: 'var(--ink2)', fontSize: 15, fontWeight: 650, lineHeight: 1.5 }}>
           A device needing attention — a triggered alarm, a low battery — always shows there and on the screen saver. A door, lock, or cover also shows its open or unlocked status on the screen saver automatically.
@@ -233,7 +233,7 @@ function HomeSection({ say }: Pick<Props, 'say'>) {
   );
 }
 
-function VoiceSettings({ say }: Pick<Props, 'say'>) {
+function VoiceSettings({ say, settings, onSettingsChange }: Pick<Props, 'say' | 'settings' | 'onSettingsChange'>) {
   const [status, setStatus] = useState<VoiceStatus | null>(null);
   const [url, setUrl] = useState('');
   const [saving, setSaving] = useState(false);
@@ -276,6 +276,16 @@ function VoiceSettings({ say }: Pick<Props, 'say'>) {
     }
   };
 
+  const setSensitivity = async (voiceSensitivity: Settings['voiceSensitivity']) => {
+    onSettingsChange({ ...settings, voiceSensitivity });
+    try {
+      onSettingsChange(await api.updateSettings({ voiceSensitivity }));
+    } catch (err) {
+      onSettingsChange(settings);
+      say(err instanceof Error ? err.message : 'Could not save', 25);
+    }
+  };
+
   const configured = status !== null && status.state !== 'not-configured';
   const displays = status?.displays === 1 ? '1 display listening' : `${status?.displays ?? 0} displays listening`;
   return (
@@ -302,6 +312,19 @@ function VoiceSettings({ say }: Pick<Props, 'say'>) {
           <Button onClick={() => setEditing(true)}>Change</Button>
           <Button onClick={() => void disconnect()}>Turn off</Button>
         </div>
+      )}
+      {configured && (
+        <>
+          <ChipRow
+            label="Wake word sensitivity"
+            options={['Low', 'Normal', 'High'] as const}
+            value={settings.voiceSensitivity}
+            onChange={(next) => void setSensitivity(next)}
+          />
+          <div style={{ color: 'var(--ink2)', fontSize: 14.5, fontWeight: 600, lineHeight: 1.5 }}>
+            Lower it if the display wakes when nobody said its name; raise it if it misses you. Each display has its own Mic switch beside Sleep for privacy.
+          </div>
+        </>
       )}
       {!status && <div style={{ color: 'var(--ink2)', fontWeight: 700 }}>Checking voice…</div>}
     </Panel>

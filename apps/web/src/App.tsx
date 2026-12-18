@@ -20,7 +20,7 @@ import { SettingsScreen, type SettingsSection } from './screens/settings/Setting
 import { type Tab, useAppData, useClock, useHomeData, useIdle, useNight, useToast } from './state';
 import { EASE, type IconName, MONTHS_LONG, col } from './theme';
 import { VoicePanel } from './voice/VoicePanel';
-import { useVoice } from './voice/useVoice';
+import { useMicOff, useVoice } from './voice/useVoice';
 
 type Editor =
   | { kind: 'person'; person: Person | null }
@@ -43,7 +43,8 @@ export default function App() {
   const [toast, say] = useToast();
   // Reloads itself when idle; prompts when someone is using the panel.
   const version = useVersionWatch(idle);
-  const voice = useVoice();
+  const [micOff, setMicOff] = useMicOff();
+  const voice = useVoice({ sensitivity: settings.voiceSensitivity, micOff });
   useScreenSchedule(settings);
 
   useEffect(() => {
@@ -183,6 +184,19 @@ export default function App() {
           />
         ))}
         <div className="app-nav-spacer" />
+        {voice.available && (
+          <NavButton
+            label={micOff ? 'Mic off' : 'Mic on'}
+            icon={micOff ? 'micOff' : 'mic'}
+            badge={0}
+            active={micOff}
+            rail
+            onClick={() => {
+              setMicOff(!micOff);
+              say(micOff ? 'Microphone on' : 'Microphone off');
+            }}
+          />
+        )}
         <NavButton label="Sleep" icon="moon" badge={0} active={false} rail onClick={sleep} />
       </nav>
 
