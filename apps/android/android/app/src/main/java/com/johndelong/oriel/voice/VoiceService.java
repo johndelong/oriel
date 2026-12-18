@@ -211,21 +211,24 @@ public class VoiceService extends Service {
             }
             if (stopping) return;
 
-            if (streaming) {
-                Listener l = listener();
-                if (l != null) l.onAudio(chunk);
-                if (SystemClock.elapsedRealtime() - sessionStartedAt > MAX_SESSION_MS) endSession("session too long");
-                continue;
-            }
-
             if (resetRequested) {
                 resetRequested = false;
                 detector.reset();
                 preRoll.clear();
                 above = 0;
             }
-            preRoll.add(chunk);
-            while (preRoll.size() > PRE_ROLL_CHUNKS) preRoll.poll();
+
+            // The detector keeps running during a session so the wake word can
+            // cut off a reply. The page drops the microphone while a reply plays,
+            // so this is the only thing listening then.
+            if (streaming) {
+                Listener l = listener();
+                if (l != null) l.onAudio(chunk);
+                if (SystemClock.elapsedRealtime() - sessionStartedAt > MAX_SESSION_MS) endSession("session too long");
+            } else {
+                preRoll.add(chunk);
+                while (preRoll.size() > PRE_ROLL_CHUNKS) preRoll.poll();
+            }
 
             float score = detector.process(chunk);
             if (score > 0.1f) Log.d(TAG, "score " + score);
@@ -235,12 +238,19 @@ public class VoiceService extends Service {
             Listener l = listener();
             if (above < patience || l == null || SystemClock.elapsedRealtime() < rearmAt) continue;
 
-            Log.i(TAG, "wake word, scores " + recent + " (threshold " + threshold + ", patience " + patience + ")");
+            Log.i(TAG, "wake word" + (streaming ? " during a session" : "") + ", scores " + recent
+                + " (threshold " + threshold + ", patience " + patience + ")");
             above = 0;
+            // One utterance holds its score for several chunks; without this a
+            // single "hey jarvis" in a session would wake it again and again.
+            detector.reset();
+            rearmAt = SystemClock.elapsedRealtime() + REARM_DELAY_MS;
             sessionStartedAt = SystemClock.elapsedRealtime();
+            boolean wasStreaming = streaming;
             streaming = true;
             l.onWake(score);
-            for (short[] buffered : preRoll) l.onAudio(buffered);
+            // In a session the page already has this audio.
+            if (!wasStreaming) for (short[] buffered : preRoll) l.onAudio(buffered);
             preRoll.clear();
         }
     }
