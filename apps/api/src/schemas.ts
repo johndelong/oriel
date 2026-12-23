@@ -128,6 +128,7 @@ export const settingsBody = {
     idleMin: { type: 'integer', minimum: 0, maximum: 1440 },
     screenSleep: { type: 'boolean' },
     screenSleepAt: clockTime, screenWakeAt: clockTime,
+    voiceSensitivity: { enum: ['Low', 'Normal', 'High'] },
     photoProvider: { enum: ['none', 'immich'] },
     photoAlbumId: nullableString,
     photoDuration: { enum: [10, 20, 30, 60] },

@@ -55,16 +55,28 @@ public class VoicePlugin extends Plugin implements VoiceService.Listener {
 
     private void startService(PluginCall call) {
         float threshold = call.getFloat("threshold", 0.5f);
+        int patience = call.getInt("patience", 1);
         String model = call.getString("model", VoiceService.DEFAULT_MODEL);
         if (threshold <= 0f || threshold >= 1f) {
             call.reject("threshold must be between 0 and 1");
+            return;
+        }
+        if (patience < 1 || patience > 10) {
+            call.reject("patience must be between 1 and 10");
             return;
         }
         if (model.contains("/") || !model.endsWith(".onnx")) {
             call.reject("model must be a file name in the app's wake word assets");
             return;
         }
-        VoiceService.start(getContext(), threshold, model);
+        VoiceService.start(getContext(), threshold, patience, model);
+        call.resolve();
+    }
+
+    /** Privacy: releases the microphone until the next start. */
+    @PluginMethod
+    public void stop(PluginCall call) {
+        VoiceService.stop(getContext());
         call.resolve();
     }
 

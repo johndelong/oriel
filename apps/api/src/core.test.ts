@@ -278,6 +278,15 @@ describe('HTTP validation', () => {
       { on: true, at: '23:15', wake: '00:05' },
     );
   });
+
+  test('wake word sensitivity defaults to Normal and accepts only its three levels', async () => {
+    assert.equal(getSettings().voiceSensitivity, 'Normal');
+    const bad = await app.inject({ method: 'PATCH', url: '/api/settings', payload: { voiceSensitivity: 'Off' } });
+    assert.equal(bad.statusCode, 400);
+    const low = await app.inject({ method: 'PATCH', url: '/api/settings', payload: { voiceSensitivity: 'Low' } });
+    assert.equal(low.statusCode, 200);
+    assert.equal(getSettings().voiceSensitivity, 'Low');
+  });
 });
 
 describe('avatar selection', () => {
