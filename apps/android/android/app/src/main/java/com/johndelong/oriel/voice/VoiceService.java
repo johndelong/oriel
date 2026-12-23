@@ -236,7 +236,12 @@ public class VoiceService extends Service {
             while (recent.size() > SCORES_LOGGED) recent.poll();
             above = score >= threshold ? above + 1 : 0;
             Listener l = listener();
-            if (above < patience || l == null || SystemClock.elapsedRealtime() < rearmAt) continue;
+            // During a session the microphone already streams to the engine, so a
+            // false wake costs only an interrupted reply. Rhys's voice from the
+            // speaker breaks up the score of a real "hey jarvis" into single
+            // chunks above the threshold, which patience would reject.
+            int needed = streaming ? 1 : patience;
+            if (above < needed || l == null || SystemClock.elapsedRealtime() < rearmAt) continue;
 
             Log.i(TAG, "wake word" + (streaming ? " during a session" : "") + ", scores " + recent
                 + " (threshold " + threshold + ", patience " + patience + ")");
