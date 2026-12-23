@@ -60,25 +60,8 @@ public class VoiceService extends Service {
     // must not stream indefinitely.
     private static final long MAX_SESSION_MS = 10 * 60 * 1000;
 
-    // The speaker signal is read this far behind the microphone, so it always
-    // leads its echo; the canceller's tail absorbs the rest of the delay.
-    private static final long SPEAKER_LEAD_MS = 100;
-    private static final int ECHO_TAIL_SAMPLES = SpeakerReference.RATE * 3 / 10;
-    private static final long ECHO_LOG_MS = 5000;
-
     private static VoiceService running;
     private static Listener listener;
-    private static final SpeakerReference speaker = new SpeakerReference();
-
-    /** A chunk of reply audio and the wall-clock ms it reaches the speaker. */
-    public static void speakerAudio(short[] pcm, int sampleRate, long startsAtMs) {
-        speaker.add(pcm, sampleRate, startsAtMs);
-    }
-
-    /** Queued reply audio was cut off and will not play. */
-    public static void speakerStopped() {
-        speaker.clear();
-    }
 
     private volatile boolean stopping;
     private volatile boolean streaming;
@@ -215,53 +198,18 @@ public class VoiceService extends Service {
 
     /** Streams each chunk to the page during a session, and listens for the wake word between them. */
     private void listen(AudioRecord recorder, WakeWordDetector detector) throws Exception {
-        try (EchoCanceller canceller = new EchoCanceller(ECHO_TAIL_SAMPLES, SpeakerReference.RATE)) {
-            listen(recorder, detector, canceller);
-        }
-    }
-
-    private void listen(AudioRecord recorder, WakeWordDetector detector, EchoCanceller canceller) throws Exception {
-        short[] heard = new short[WakeWordDetector.CHUNK];
-        short[] played = new short[WakeWordDetector.CHUNK];
-        short[] micFrame = new short[EchoCanceller.FRAME];
-        short[] speakerFrame = new short[EchoCanceller.FRAME];
-        short[] cleanFrame = new short[EchoCanceller.FRAME];
-        double heardEnergy = 0, cleanEnergy = 0;
-        long echoLoggedAt = SystemClock.elapsedRealtime();
         ArrayDeque<short[]> preRoll = new ArrayDeque<>();
         ArrayDeque<String> recent = new ArrayDeque<>();
         int above = 0;
         while (!stopping) {
+            short[] chunk = new short[WakeWordDetector.CHUNK];
             int filled = 0;
-            while (filled < heard.length && !stopping) {
-                int read = recorder.read(heard, filled, heard.length - filled);
+            while (filled < chunk.length && !stopping) {
+                int read = recorder.read(chunk, filled, chunk.length - filled);
                 if (read < 0) throw new IllegalStateException("AudioRecord.read returned " + read);
                 filled += read;
             }
             if (stopping) return;
-
-            // Everything downstream, the wake word and the engine, hears the
-            // room with Rhys's own voice taken out.
-            short[] chunk = new short[WakeWordDetector.CHUNK];
-            boolean playing = speaker.read(System.currentTimeMillis() - SPEAKER_LEAD_MS, played);
-            for (int at = 0; at < chunk.length; at += EchoCanceller.FRAME) {
-                System.arraycopy(heard, at, micFrame, 0, EchoCanceller.FRAME);
-                System.arraycopy(played, at, speakerFrame, 0, EchoCanceller.FRAME);
-                canceller.process(micFrame, speakerFrame, cleanFrame);
-                System.arraycopy(cleanFrame, 0, chunk, at, EchoCanceller.FRAME);
-            }
-            if (playing) {
-                for (int i = 0; i < chunk.length; i++) {
-                    heardEnergy += (double) heard[i] * heard[i];
-                    cleanEnergy += (double) chunk[i] * chunk[i];
-                }
-            }
-            if (heardEnergy > 0 && SystemClock.elapsedRealtime() - echoLoggedAt > ECHO_LOG_MS) {
-                Log.i(TAG, String.format(java.util.Locale.ROOT, "echo cancelled while speaking: %.1f dB",
-                    10 * Math.log10((heardEnergy + 1) / (cleanEnergy + 1))));
-                heardEnergy = cleanEnergy = 0;
-                echoLoggedAt = SystemClock.elapsedRealtime();
-            }
 
             if (resetRequested) {
                 resetRequested = false;
