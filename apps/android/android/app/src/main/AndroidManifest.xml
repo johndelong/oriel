@@ -54,6 +54,15 @@
         </receiver>
 
         <service
+            android:name=".display.AwakeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a wall display awake so its scheduled morning wake can run" />
+        </service>
+
+        <service
             android:name=".voice.VoiceService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
@@ -85,4 +94,5 @@
     <!-- Nightly screen off and morning wake, on the minute. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 </manifest>
