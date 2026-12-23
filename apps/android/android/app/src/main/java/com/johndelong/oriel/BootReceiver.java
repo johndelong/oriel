@@ -29,7 +29,7 @@ public class BootReceiver extends BroadcastReceiver {
         context.startActivity(launch);
     }
 
-    private static void enableWirelessDebugging(Context context) {
+    static void enableWirelessDebugging(Context context) {
         if (context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != PackageManager.PERMISSION_GRANTED) return;
         try {
             Settings.Global.putInt(context.getContentResolver(), "adb_wifi_enabled", 1);
