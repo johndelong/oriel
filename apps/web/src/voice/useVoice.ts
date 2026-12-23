@@ -122,15 +122,24 @@ export function useVoice({ sensitivity, micOff }: { sensitivity: VoiceSensitivit
     const plugin = nativeVoice();
     const session = sessionRef.current;
     if (!available || !plugin || !session) return;
+    const failed = (error: unknown) =>
+      setState((s) => ({ ...s, error: error instanceof Error ? error.message : String(error) }));
+    // The app and this page update separately, so a native method may not exist
+    // yet. Thrown here it would take down the whole dashboard, not just voice.
+    const call = (run: () => Promise<void>) => {
+      try {
+        return run().catch(failed);
+      } catch (error) {
+        failed(error);
+        return undefined;
+      }
+    };
     if (micOff) {
       session.dismiss();
-      void plugin.stop();
+      void call(() => plugin.stop());
       return;
     }
-    plugin
-      .start(WAKE_TUNING[sensitivity])
-      .then(() => session.ready())
-      .catch((error: unknown) => setState((s) => ({ ...s, error: error instanceof Error ? error.message : String(error) })));
+    void call(() => plugin.start(WAKE_TUNING[sensitivity]).then(() => session.ready()));
   }, [available, micOff, sensitivity]);
 
   return { ...state, available, dismiss: () => sessionRef.current?.dismiss() };
