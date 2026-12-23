@@ -69,7 +69,8 @@ public class VoiceService extends Service {
     private volatile boolean resetRequested;
     private long sessionStartedAt;
     private volatile float threshold = 0.5f;
-    // Consecutive chunks at or above the threshold before the wake word counts.
+    // Chunks at or above the threshold, among the last 2 * patience - 1, before
+    // the wake word counts.
     private volatile int patience = 1;
     private String model = DEFAULT_MODEL;
     private Thread worker;
@@ -164,9 +165,8 @@ public class VoiceService extends Service {
                 asset(MODEL_DIR + model))) {
             Log.i(TAG, "listening for " + model + " at threshold " + threshold + ", patience " + patience);
             // One recorder for the wake word and the conversation: reopening it
-            // at the wake loses the words said straight after it. Echo
-            // cancellation is not needed while the page keeps the microphone
-            // deaf during a reply.
+            // at the wake loses the words said straight after it. The audio
+            // HAL cancels the speaker's echo from the capture itself.
             AudioRecord recorder = open();
             try {
                 listen(recorder, detector);
@@ -200,6 +200,7 @@ public class VoiceService extends Service {
     private void listen(AudioRecord recorder, WakeWordDetector detector) throws Exception {
         ArrayDeque<short[]> preRoll = new ArrayDeque<>();
         ArrayDeque<String> recent = new ArrayDeque<>();
+        ArrayDeque<Boolean> hits = new ArrayDeque<>();
         int above = 0;
         while (!stopping) {
             short[] chunk = new short[WakeWordDetector.CHUNK];
@@ -215,6 +216,7 @@ public class VoiceService extends Service {
                 resetRequested = false;
                 detector.reset();
                 preRoll.clear();
+                hits.clear();
                 above = 0;
             }
 
@@ -234,17 +236,20 @@ public class VoiceService extends Service {
             if (score > 0.1f) Log.d(TAG, "score " + score);
             recent.add(String.format(java.util.Locale.ROOT, "%.2f", score));
             while (recent.size() > SCORES_LOGGED) recent.poll();
-            above = score >= threshold ? above + 1 : 0;
+            // A real "hey jarvis" scores high across several chunks, while most
+            // false wakes are a single spike. The score can still dip for a
+            // chunk mid-word, most of all while the audio HAL is suppressing
+            // Rhys's own voice, so one dip between hits is allowed.
+            boolean hit = score >= threshold;
+            hits.add(hit);
+            if (hit) above++;
+            while (hits.size() > 2 * patience - 1) if (hits.poll()) above--;
             Listener l = listener();
-            // During a session the microphone already streams to the engine, so a
-            // false wake costs only an interrupted reply. Rhys's voice from the
-            // speaker breaks up the score of a real "hey jarvis" into single
-            // chunks above the threshold, which patience would reject.
-            int needed = streaming ? 1 : patience;
-            if (above < needed || l == null || SystemClock.elapsedRealtime() < rearmAt) continue;
+            if (above < patience || l == null || SystemClock.elapsedRealtime() < rearmAt) continue;
 
             Log.i(TAG, "wake word" + (streaming ? " during a session" : "") + ", scores " + recent
                 + " (threshold " + threshold + ", patience " + patience + ")");
+            hits.clear();
             above = 0;
             // One utterance holds its score for several chunks; without this a
             // single "hey jarvis" in a session would wake it again and again.

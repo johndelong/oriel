@@ -23,9 +23,9 @@ function nativeVoice(): OrielVoicePlugin | null {
 }
 
 /**
- * The detector scores every 80 ms. A score has to clear the threshold for
- * `patience` chunks in a row: a real "hey jarvis" holds its score across
- * several, while most false wakes are a single spike.
+ * The detector scores every 80 ms. A score has to clear the threshold in
+ * `patience` of the last `2 * patience - 1` chunks: a real "hey jarvis" holds
+ * its score across several, while most false wakes are a single spike.
  */
 export const WAKE_TUNING: Record<VoiceSensitivity, { threshold: number; patience: number }> = {
   Low: { threshold: 0.75, patience: 3 },
