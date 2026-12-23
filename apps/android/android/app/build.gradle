@@ -27,6 +27,15 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    ndkVersion = "29.0.14206865"
+    // The echo canceller (SpeexDSP) that keeps Rhys's own voice out of the
+    // wake word while he talks.
+    externalNativeBuild {
+        cmake {
+            path = file('src/main/cpp/CMakeLists.txt')
+            version = '3.31.6'
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true

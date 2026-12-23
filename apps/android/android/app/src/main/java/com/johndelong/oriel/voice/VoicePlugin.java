@@ -87,6 +87,29 @@ public class VoicePlugin extends Plugin implements VoiceService.Listener {
         call.resolve();
     }
 
+    /** Reply audio as the page schedules it, so the microphone can cancel it. */
+    @PluginMethod
+    public void speaker(PluginCall call) {
+        String pcm16 = call.getString("pcm16", "");
+        int sampleRate = call.getInt("sampleRate", 0);
+        Double startsAt = call.getDouble("startsAt");
+        if (sampleRate <= 0 || startsAt == null) {
+            call.reject("speaker needs pcm16, sampleRate and startsAt");
+            return;
+        }
+        ByteBuffer bytes = ByteBuffer.wrap(Base64.decode(pcm16, Base64.DEFAULT)).order(ByteOrder.LITTLE_ENDIAN);
+        short[] samples = new short[bytes.remaining() / 2];
+        bytes.asShortBuffer().get(samples);
+        VoiceService.speakerAudio(samples, sampleRate, startsAt.longValue());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void speakerStopped(PluginCall call) {
+        VoiceService.speakerStopped();
+        call.resolve();
+    }
+
     @Override
     public void onWake(float score) {
         // Asking a dark panel something should light it up.

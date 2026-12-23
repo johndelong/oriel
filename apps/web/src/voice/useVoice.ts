@@ -12,6 +12,9 @@ interface OrielVoicePlugin {
   start(options?: { threshold?: number; patience?: number; model?: string }): Promise<void>;
   stop(): Promise<void>;
   endSession(): Promise<void>;
+  /** Absent from apps built before echo cancellation. */
+  speaker?(audio: { pcm16: string; sampleRate: number; startsAt: number }): Promise<void>;
+  speakerStopped?(): Promise<void>;
   addListener(event: 'wake', handler: (event: { score: number }) => void): Promise<{ remove(): Promise<void> }>;
   addListener(event: 'audio', handler: (event: { pcm16: string }) => void): Promise<{ remove(): Promise<void> }>;
   addListener(event: 'sessionEnded', handler: (event: { reason: string }) => void): Promise<{ remove(): Promise<void> }>;
@@ -93,6 +96,12 @@ export function useVoice({ sensitivity, micOff }: { sensitivity: VoiceSensitivit
           session.dispose();
           client.disconnect();
         },
+      );
+      // The app cancels Rhys's voice out of the microphone, so it needs to
+      // know exactly what the speaker plays and when.
+      removers.push(
+        client.on('playback_audio', (audio) => void plugin.speaker?.(audio).catch(() => undefined)),
+        client.on('playback_stopped', () => void plugin.speakerStopped?.().catch(() => undefined)),
       );
       client.connect();
 
