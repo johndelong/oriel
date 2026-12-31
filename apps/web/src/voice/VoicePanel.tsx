@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { EASE, col } from '../theme';
-import { Icon, IconButton } from '../components/ui';
+import { Button, Icon } from '../components/ui';
 import type { Voice, VoiceLine } from './useVoice';
 
 const LABELS: Record<'listening' | 'thinking' | 'speaking', string> = {
@@ -60,7 +60,7 @@ export function VoicePanel({ voice, night }: { voice: Voice; night: boolean }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <Icon name="mic" size={24} style={{ color: accent }} />
         <span style={{ flex: 1, fontSize: 'var(--text-lg)', fontWeight: 800 }}>{LABELS[phase]}</span>
-        <IconButton name="x" size="md" title="Stop" onClick={voice.dismiss} />
+        <Button size="lg" onClick={voice.dismiss}>Stop</Button>
       </div>
       <div
         ref={scroller}

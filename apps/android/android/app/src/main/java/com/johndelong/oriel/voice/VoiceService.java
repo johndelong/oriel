@@ -46,13 +46,14 @@ public class VoiceService extends Service {
 
     public static final String EXTRA_THRESHOLD = "threshold";
     public static final String EXTRA_MODEL = "model";
-    public static final String EXTRA_PATIENCE = "patience";
     public static final String DEFAULT_MODEL = "hey_jarvis_v0.1.onnx";
 
     // Long enough to hold the wake word, so the engine hears it too.
     private static final int PRE_ROLL_CHUNKS = 25;
-    // Stops the same utterance from firing again as soon as a session ends.
-    private static final long REARM_DELAY_MS = 1500;
+    // A real "hey jarvis" scores high across several chunks, while most false
+    // wakes are a single spike. One dip between two high scores is allowed.
+    private static final int WAKE_WINDOW = 3;
+    private static final int WAKE_HITS = 2;
     // Scores kept for the log line written at each wake, so a false wake can
     // be told apart from a real one afterwards.
     private static final int SCORES_LOGGED = 8;
@@ -65,21 +66,15 @@ public class VoiceService extends Service {
 
     private volatile boolean stopping;
     private volatile boolean streaming;
-    private volatile long rearmAt;
-    private volatile boolean resetRequested;
     private long sessionStartedAt;
     private volatile float threshold = 0.5f;
-    // Chunks at or above the threshold, among the last 2 * patience - 1, before
-    // the wake word counts.
-    private volatile int patience = 1;
     private String model = DEFAULT_MODEL;
     private Thread worker;
 
     /** Starts listening, or applies new settings to the service already listening. */
-    public static void start(Context context, float threshold, int patience, String model) {
+    public static void start(Context context, float threshold, String model) {
         Intent intent = new Intent(context, VoiceService.class)
             .putExtra(EXTRA_THRESHOLD, threshold)
-            .putExtra(EXTRA_PATIENCE, patience)
             .putExtra(EXTRA_MODEL, model);
         context.startForegroundService(intent);
     }
@@ -107,13 +102,15 @@ public class VoiceService extends Service {
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
         if (intent != null) {
             threshold = intent.getFloatExtra(EXTRA_THRESHOLD, threshold);
-            patience = intent.getIntExtra(EXTRA_PATIENCE, patience);
             String requested = intent.getStringExtra(EXTRA_MODEL);
             if (requested != null) model = requested;
         }
         synchronized (VoiceService.class) {
             running = this;
         }
+        // A page that reloaded mid-session knows nothing of it, and the wake
+        // word is not listened for until it ends.
+        endSession("page started listening");
         if (worker == null) {
             stopping = false;
             worker = new Thread(this::listen, "oriel-voice");
@@ -146,8 +143,6 @@ public class VoiceService extends Service {
     private void endSession(String reason) {
         if (!streaming) return;
         streaming = false;
-        resetRequested = true;
-        rearmAt = SystemClock.elapsedRealtime() + REARM_DELAY_MS;
         Log.i(TAG, "session ended: " + reason);
         Listener l = listener();
         if (l != null) l.onSessionEnded(reason);
@@ -163,7 +158,7 @@ public class VoiceService extends Service {
                 asset(MODEL_DIR + "melspectrogram.onnx"),
                 asset(MODEL_DIR + "embedding_model.onnx"),
                 asset(MODEL_DIR + model))) {
-            Log.i(TAG, "listening for " + model + " at threshold " + threshold + ", patience " + patience);
+            Log.i(TAG, "listening for " + model + " at threshold " + threshold);
             // One recorder for the wake word and the conversation: reopening it
             // at the wake loses the words said straight after it. The audio
             // HAL cancels the speaker's echo from the capture itself.
@@ -196,12 +191,14 @@ public class VoiceService extends Service {
         return recorder;
     }
 
-    /** Streams each chunk to the page during a session, and listens for the wake word between them. */
+    /**
+     * Listens for the wake word between sessions, and streams each chunk to the
+     * page during one. Everything said in a session reaches the engine as it is,
+     * so there is nothing for the wake word to do until it ends.
+     */
     private void listen(AudioRecord recorder, WakeWordDetector detector) throws Exception {
         ArrayDeque<short[]> preRoll = new ArrayDeque<>();
-        ArrayDeque<String> recent = new ArrayDeque<>();
-        ArrayDeque<Boolean> hits = new ArrayDeque<>();
-        int above = 0;
+        ArrayDeque<Float> recent = new ArrayDeque<>();
         while (!stopping) {
             short[] chunk = new short[WakeWordDetector.CHUNK];
             int filled = 0;
@@ -212,57 +209,42 @@ public class VoiceService extends Service {
             }
             if (stopping) return;
 
-            if (resetRequested) {
-                resetRequested = false;
-                detector.reset();
-                preRoll.clear();
-                hits.clear();
-                above = 0;
-            }
-
-            // The detector keeps running during a session so the wake word can
-            // cut off a reply. The page drops the microphone while a reply plays,
-            // so this is the only thing listening then.
+            Listener l = listener();
             if (streaming) {
-                Listener l = listener();
                 if (l != null) l.onAudio(chunk);
                 if (SystemClock.elapsedRealtime() - sessionStartedAt > MAX_SESSION_MS) endSession("session too long");
-            } else {
-                preRoll.add(chunk);
-                while (preRoll.size() > PRE_ROLL_CHUNKS) preRoll.poll();
+                continue;
             }
 
+            preRoll.add(chunk);
+            while (preRoll.size() > PRE_ROLL_CHUNKS) preRoll.poll();
             float score = detector.process(chunk);
             if (score > 0.1f) Log.d(TAG, "score " + score);
-            recent.add(String.format(java.util.Locale.ROOT, "%.2f", score));
+            recent.add(score);
             while (recent.size() > SCORES_LOGGED) recent.poll();
-            // A real "hey jarvis" scores high across several chunks, while most
-            // false wakes are a single spike. The score can still dip for a
-            // chunk mid-word, most of all while the audio HAL is suppressing
-            // Rhys's own voice, so one dip between hits is allowed.
-            boolean hit = score >= threshold;
-            hits.add(hit);
-            if (hit) above++;
-            while (hits.size() > 2 * patience - 1) if (hits.poll()) above--;
-            Listener l = listener();
-            if (above < patience || l == null || SystemClock.elapsedRealtime() < rearmAt) continue;
+            if (l == null || !heardWakeWord(recent, threshold)) continue;
 
-            Log.i(TAG, "wake word" + (streaming ? " during a session" : "") + ", scores " + recent
-                + " (threshold " + threshold + ", patience " + patience + ")");
-            hits.clear();
-            above = 0;
-            // One utterance holds its score for several chunks; without this a
-            // single "hey jarvis" in a session would wake it again and again.
-            detector.reset();
-            rearmAt = SystemClock.elapsedRealtime() + REARM_DELAY_MS;
+            Log.i(TAG, "wake word, scores " + recent + " (threshold " + threshold + ")");
             sessionStartedAt = SystemClock.elapsedRealtime();
-            boolean wasStreaming = streaming;
             streaming = true;
             l.onWake(score);
-            // In a session the page already has this audio.
-            if (!wasStreaming) for (short[] buffered : preRoll) l.onAudio(buffered);
+            for (short[] buffered : preRoll) l.onAudio(buffered);
+            // Nothing heard so far may count after the session: the detector
+            // starts over, and needs over a second of new audio to score again.
             preRoll.clear();
+            recent.clear();
+            detector.reset();
         }
+    }
+
+    private static boolean heardWakeWord(ArrayDeque<Float> recent, float threshold) {
+        int hits = 0;
+        int older = recent.size() - WAKE_WINDOW;
+        for (float score : recent) {
+            if (older-- > 0) continue;
+            if (score >= threshold) hits++;
+        }
+        return hits >= WAKE_HITS;
     }
 
     private byte[] asset(String path) throws IOException {

@@ -9,7 +9,7 @@ export type { VoiceLine, VoicePhase };
  * Absent in an ordinary browser, where voice stays off.
  */
 interface OrielVoicePlugin {
-  start(options?: { threshold?: number; patience?: number; model?: string }): Promise<void>;
+  start(options?: { threshold?: number; model?: string }): Promise<void>;
   stop(): Promise<void>;
   endSession(): Promise<void>;
   addListener(event: 'wake', handler: (event: { score: number }) => void): Promise<{ remove(): Promise<void> }>;
@@ -22,16 +22,8 @@ function nativeVoice(): OrielVoicePlugin | null {
   return capacitor?.Plugins?.OrielVoice ?? null;
 }
 
-/**
- * The detector scores every 80 ms. A score has to clear the threshold in
- * `patience` of the last `2 * patience - 1` chunks: a real "hey jarvis" holds
- * its score across several, while most false wakes are a single spike.
- */
-export const WAKE_TUNING: Record<VoiceSensitivity, { threshold: number; patience: number }> = {
-  Low: { threshold: 0.75, patience: 3 },
-  Normal: { threshold: 0.6, patience: 2 },
-  High: { threshold: 0.5, patience: 1 },
-};
+/** The score, from 0 to 1, that "hey jarvis" has to reach. The rule itself is the app's and never changes. */
+export const WAKE_THRESHOLD: Record<VoiceSensitivity, number> = { Low: 0.75, Normal: 0.6, High: 0.5 };
 
 export interface Voice extends VoiceSessionState {
   /** Voice is set up and this is the Android app, so there is a microphone to switch off. */
@@ -139,7 +131,7 @@ export function useVoice({ sensitivity, micOff }: { sensitivity: VoiceSensitivit
       void call(() => plugin.stop());
       return;
     }
-    void call(() => plugin.start(WAKE_TUNING[sensitivity]).then(() => session.ready()));
+    void call(() => plugin.start({ threshold: WAKE_THRESHOLD[sensitivity] }).then(() => session.ready()));
   }, [available, micOff, sensitivity]);
 
   return { ...state, available, dismiss: () => sessionRef.current?.dismiss() };
