@@ -110,8 +110,10 @@ The wake word is currently "hey jarvis".
    ```
 
 5. Restart Oriel, open it through `http://localhost:8080` on the host, and use
-   **Settings › Calendar › Add a Google account**. If the host has no browser,
-   forward the port from another computer:
+   **Settings › Calendar › Add a Google account**. Google only accepts a
+   `localhost` or public HTTPS address here, so signing in from a wall display
+   or another device by its LAN address will not work. If the host has no
+   browser, forward the port from another computer:
 
    ```bash
    ssh -L 8080:localhost:8080 you@your-host.local

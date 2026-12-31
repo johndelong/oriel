@@ -356,11 +356,24 @@ function emptyNote(status: 'loading' | 'ready' | 'error', absent: string): strin
   return absent;
 }
 
+const isLoopback = (hostname: string) => hostname === 'localhost' || hostname === '127.0.0.1';
+
+/**
+ * Google returns the browser to the redirect address, and `localhost` there
+ * means the device showing the page. From any other device the sign-in can
+ * never get back to Oriel. Returns the address to use instead, or null.
+ */
+function signInElsewhere(authUrl: string): string | null {
+  const redirect = new URL(new URL(authUrl).searchParams.get('redirect_uri') ?? window.location.href);
+  return isLoopback(redirect.hostname) && !isLoopback(window.location.hostname) ? redirect.origin : null;
+}
+
 function CalendarSection({ settings, people, night, say, onSettingsChange }: Props) {
   const [accounts, setAccounts] = useState<GoogleAccount[]>([]);
   const [calendars, setCalendars] = useState<SubscribedCalendar[]>([]);
   const [configured, setConfigured] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [signInAt, setSignInAt] = useState<string | null>(null);
   /**
    * An empty list is not the same claim as an unanswered one. Until the fetch
    * lands we know nothing, and saying "no account connected" would be inventing
@@ -388,6 +401,9 @@ function CalendarSection({ settings, people, night, say, onSettingsChange }: Pro
   const connect = async () => {
     try {
       const { url } = await api.googleAuthUrl();
+      const elsewhere = signInElsewhere(url);
+      setSignInAt(elsewhere);
+      if (elsewhere) return;
       // Google's consent screen refuses to render in an iframe, so this has to
       // be a real window. On a kiosk it opens in the same tab and comes back.
       const popup = window.open(url, 'google-auth', 'width=520,height=680');
@@ -479,6 +495,12 @@ function CalendarSection({ settings, people, night, say, onSettingsChange }: Pro
         {accounts.length === 0 && (
           <div style={{ padding: '6px 2px', color: 'var(--ink2)', fontWeight: 700 }}>
             {emptyNote(status, 'No Google account connected yet.')}
+          </div>
+        )}
+        {signInAt && (
+          <div role="status" style={{ padding: '6px 2px', color: 'var(--ink)', fontWeight: 700 }}>
+            Google sign-in can’t finish on this device. On the computer that runs Oriel, open {signInAt} and add the
+            account there. It will then show up here too.
           </div>
         )}
         {accounts.length > 0 && (
