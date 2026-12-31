@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Board, type HomeAssistantStatus, type ImmichAlbum, type ImmichHealth, type VersionInfo, type VoiceStatus, api } from '../../api';
 import { displayVersion } from '../../components/UpdateNotice';
 import { type DisplayStatus, nativeDisplay } from '../../display';
+import { nativeGoogle } from '../../google';
 import { Field, Modal, fieldStyle } from '../../components/Modal';
 import { MultiPickerField, PickerField } from '../../components/pickers';
 import { ScreenScroll } from '../../components/ScreenScroll';
@@ -400,7 +401,16 @@ function CalendarSection({ settings, people, night, say, onSettingsChange }: Pro
 
   const connect = async () => {
     try {
-      const { url } = await api.googleAuthUrl();
+      const { url, clientId, scopes } = await api.googleAuthUrl();
+      const native = nativeGoogle();
+      if (native) {
+        const code = (await native.signIn({ clientId, scopes }))?.code;
+        if (!code) return;
+        const { email } = await api.googleCode(code);
+        say(`${email} connected`, 148);
+        await load();
+        return;
+      }
       const elsewhere = signInElsewhere(url);
       setSignInAt(elsewhere);
       if (elsewhere) return;

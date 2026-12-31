@@ -76,8 +76,16 @@ Oriel then turns it back on at boot. Its port changes at every boot, and
 `./connect.sh <device-ip>` finds it and reconnects a computer already paired
 with the device.
 
-Google blocks sign-in from embedded browsers, so connect Google Calendar from a
-computer's browser.
+To add Google accounts from the app, create a second OAuth client of type
+Android in the same Google Cloud project as the [web client](#google-calendar),
+with package name `com.johndelong.oriel` and the SHA-1 of the key that signed
+the APK. Oriel needs nothing from it. For a debug build:
+
+```bash
+keytool -list -v -keystore ~/.android/debug.keystore -storepass android
+```
+
+Accounts added this way are also signed in to Android on the device.
 
 ### Voice
 
@@ -111,9 +119,9 @@ The wake word is currently "hey jarvis".
 
 5. Restart Oriel, open it through `http://localhost:8080` on the host, and use
    **Settings › Calendar › Add a Google account**. Google only accepts a
-   `localhost` or public HTTPS address here, so signing in from a wall display
-   or another device by its LAN address will not work. If the host has no
-   browser, forward the port from another computer:
+   `localhost` or public HTTPS address here, so a browser that opens Oriel by
+   its LAN address cannot sign in; the [Android app](#android-wall-display) can. If the
+   host has no browser, forward the port from another computer:
 
    ```bash
    ssh -L 8080:localhost:8080 you@your-host.local
