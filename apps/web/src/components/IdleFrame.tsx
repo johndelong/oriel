@@ -1,5 +1,5 @@
 import { type CalendarEvent, type HomeDashboard, type HomeDashboardItem, type Person, type Settings, eventEnd, eventStart } from '@dashboard/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Icon } from './ui';
 import { EASE, type IconName, col, homeTone, homeVisualHue } from '../theme';
@@ -40,24 +40,29 @@ function frameStatusIcon(item: HomeDashboardItem): IconName {
   return 'alert';
 }
 
+interface Photo { id: string; url: string }
+
+/**
+ * A photo goes on screen only once the browser has finished downloading and
+ * decoding it; until then the one before it stays up. Showing it any earlier
+ * lets the panel paint the picture strip by strip as it arrives.
+ */
 function ImmichSlideshow({ settings, topScrim }: { settings: Settings; topScrim: boolean }) {
-  const [photos, setPhotos] = useState<Array<{ id: string; url: string }>>([]);
-  const [index, setIndex] = useState(0);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [{ shown, leaving }, setSlides] = useState<{ shown: Photo | null; leaving: Photo | null }>({ shown: null, leaving: null });
+  const nextImage = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
         const result = await api.immichPhotos();
-        if (!cancelled) {
-          // A new visit gets a different point in the album, without putting a
-          // predictable first family photo on a wall visible from a doorway.
-          const next = settings.photoOrder === 'shuffle' ? shuffle(result.photos) : result.photos;
-          setPhotos(next);
-          setIndex(settings.photoOrder === 'shuffle' && next.length ? Math.floor(Math.random() * next.length) : 0);
-        }
+        // Shuffling gives each visit a different starting point, without
+        // putting a predictable first family photo on a wall visible from a
+        // doorway.
+        if (!cancelled) setPhotos(settings.photoOrder === 'shuffle' ? shuffle(result.photos) : result.photos);
       } catch {
-        if (!cancelled) setPhotos([]);
+        // Keep the photos we have; the next refresh tries again.
       }
     };
     void load();
@@ -65,40 +70,45 @@ function ImmichSlideshow({ settings, topScrim }: { settings: Settings; topScrim:
     return () => { cancelled = true; window.clearInterval(refresh); };
   }, [settings.photoOrder]);
 
-  useEffect(() => {
-    if (photos.length < 2) return;
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % photos.length), settings.photoDuration * 1_000);
-    return () => window.clearInterval(timer);
-  }, [photos.length, settings.photoDuration]);
+  // A refreshed album may no longer hold the photo on screen, which makes the
+  // next one the first in the new list.
+  const next = photos.length ? photos[(photos.findIndex((photo) => photo.id === shown?.id) + 1) % photos.length]! : null;
+  const nextId = next?.id;
 
   useEffect(() => {
-    if (index < photos.length) return;
-    setIndex(0);
-  }, [index, photos.length]);
+    if (!next || next.id === shown?.id) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      nextImage.current?.decode().then(
+        () => { if (!cancelled) setSlides({ shown: next, leaving: shown }); },
+        () => { if (!cancelled) setPhotos((current) => current.filter((photo) => photo.id !== next.id)); },
+      );
+    }, shown ? settings.photoDuration * 1_000 : 0);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextId, shown?.id, settings.photoDuration]);
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const transition = reducedMotion && settings.photoTransition !== 'none' ? 'fade' : settings.photoTransition;
   const dim = { low: '.60', medium: '.76', high: '.88' }[settings.photoDim];
   if (!photos.length) return null;
-  const previous = (index - 1 + photos.length) % photos.length;
-  const next = (index + 1) % photos.length;
+  const slides = [leaving, shown, next].filter((photo, position, all): photo is Photo =>
+    photo !== null && all.findIndex((other) => other?.id === photo.id) === position);
   return (
     <div aria-hidden style={{ position: 'absolute', inset: 0, background: '#000' }}>
-      {photos.filter((_photo, position) => position === previous || position === index || position === next).map((photo) => {
-        const position = photos.indexOf(photo);
+      {slides.map((photo) => {
+        const visible = photo.id === shown?.id;
         return (
         <img
           key={photo.id}
+          ref={photo.id === nextId ? nextImage : undefined}
           src={photo.url}
           alt=""
-          onError={() => {
-            setPhotos((current) => current.filter((candidate) => candidate.id !== photo.id));
-          }}
           style={{
             position: 'absolute', inset: 0, width: '100%', height: '100%',
-            opacity: position === index ? 1 : 0,
+            opacity: visible ? 1 : 0,
             objectFit: settings.photoFit === 'fit' ? 'contain' : 'cover',
-            transform: transition === 'slide' ? (position === index ? 'translateX(0)' : 'translateX(7%)') : transition === 'zoom' && position === index ? 'scale(1.04)' : 'scale(1)',
+            transform: transition === 'slide' ? (visible ? 'translateX(0)' : 'translateX(7%)') : transition === 'zoom' && visible ? 'scale(1.04)' : 'scale(1)',
             transition: transition === 'none' ? 'none' : 'opacity 1.6s ease, transform 4s ease-out',
           }}
         />
