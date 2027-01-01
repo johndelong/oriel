@@ -5,7 +5,7 @@ import type { OAuth2Client } from 'google-auth-library';
 import { type calendar_v3, google } from 'googleapis';
 import { requireParent } from '../auth.js';
 import { id } from '../db/index.js';
-import { SCOPES, calendarApi, googleConfig, oauthClient } from '../google/client.js';
+import { SCOPES, calendarApi, googleConfig, markAccountError, oauthClient } from '../google/client.js';
 import { applyEvent, refreshCalendarList, syncAll, syncCalendar } from '../google/sync.js';
 import {
   accountIdForEmail,
@@ -293,7 +293,11 @@ async function connectAccount(client: OAuth2Client, code: string): Promise<strin
     expiry: tokens.expiry_date ?? null,
   });
 
-  await refreshCalendarList(accountId);
+  // The account is stored by now, so a failure here belongs on the account
+  // rather than being reported as a refused sign-in.
+  await refreshCalendarList(accountId).catch((err: unknown) =>
+    markAccountError(accountId, err instanceof Error ? err.message : String(err)),
+  );
   void syncAll().catch(() => undefined);
   return email;
 }
