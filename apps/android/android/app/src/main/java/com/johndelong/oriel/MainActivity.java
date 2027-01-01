@@ -15,6 +15,9 @@ public class MainActivity extends BridgeActivity implements ScreenSchedule.Liste
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(DisplayPlugin.class);
         super.onCreate(savedInstanceState);
+        // Start on the bundled page, which opens the dashboard once the server
+        // answers. Loading the server directly can hang on a blank screen.
+        getBridge().getWebView().loadUrl(getBridge().getErrorUrl());
         hideSystemBars();
         ScreenSchedule.reschedule(this);
     }

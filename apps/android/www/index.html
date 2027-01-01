@@ -4,9 +4,50 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Oriel</title>
+    <style>
+      :root { --bg: #f4f5f8; --ink: #1e2230; --ink2: rgba(30, 34, 48, .58); color-scheme: light dark; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #12141a; --ink: #eef0f6; --ink2: rgba(238, 240, 246, .6); }
+      }
+      body {
+        margin: 0; min-height: 100vh; box-sizing: border-box; padding: 48px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        font-family: Nunito, ui-rounded, system-ui, sans-serif; background: var(--bg); color: var(--ink);
+      }
+      svg { width: 112px; height: 112px; }
+      h1 { margin: 32px 0 12px; font-size: 34px; }
+      #message { visibility: hidden; }
+      p { margin: 0; font-size: 20px; line-height: 1.5; color: var(--ink2); }
+    </style>
   </head>
-  <body style="font-family: system-ui, sans-serif; padding: 48px; color: #222">
-    <h1>Oriel</h1>
-    <p>This build has no server address. Rebuild the app with ORIEL_SERVER_URL set.</p>
+  <body>
+    <svg viewBox="0 0 512 512" aria-hidden="true">
+      <rect width="512" height="512" rx="112" fill="#1e2230" />
+      <path d="M116 246 256 126l140 120v150H116Z" fill="#fff" />
+      <path d="M224 396V286h64v110" fill="#f4b44b" />
+    </svg>
+    <div id="message" role="status">
+      <h1>Can’t reach Oriel right now</h1>
+      <p>Trying again every few seconds. The dashboard will come back by itself.</p>
+    </div>
+    <script>
+      // Capacitor sets this to the server's origin on every page it loads.
+      const server = window.WEBVIEW_SERVER_URL;
+
+      // Ask first and navigate only once the server answers: navigating blindly
+      // would flash the browser's own error page on every failed attempt.
+      async function retry() {
+        try {
+          await fetch(server + '/api/health', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(5000) });
+          location.replace(server);
+        } catch {
+          document.getElementById('message').style.visibility = 'visible';
+          setTimeout(retry, 5000);
+        }
+      }
+      // Not at once: a server that answers here but fails to serve the dashboard
+      // sends us straight back, and that must not become a tight loop.
+      setTimeout(retry, 1000);
+    </script>
   </body>
 </html>
