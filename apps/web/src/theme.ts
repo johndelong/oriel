@@ -131,7 +131,6 @@ export const ICONS = {
   chevronRight: 'chevron_right',
   chevronDown: 'expand_more',
   sync: 'sync',
-  mic: 'mic',
   trash: 'delete',
   x: 'close',
   flame: 'local_fire_department',

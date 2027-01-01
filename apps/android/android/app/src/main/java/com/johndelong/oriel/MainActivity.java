@@ -9,16 +9,17 @@ import com.getcapacitor.BridgeActivity;
 import com.johndelong.oriel.display.DisplayPlugin;
 import com.johndelong.oriel.display.ScreenSchedule;
 import com.johndelong.oriel.google.GooglePlugin;
-import com.johndelong.oriel.voice.VoicePlugin;
 
 public class MainActivity extends BridgeActivity implements ScreenSchedule.Listener {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(VoicePlugin.class);
         registerPlugin(DisplayPlugin.class);
         registerPlugin(GooglePlugin.class);
         super.onCreate(savedInstanceState);
+        // Start on the bundled page, which opens the dashboard once the server
+        // answers. Loading the server directly can hang on a blank screen.
+        getBridge().getWebView().loadUrl(getBridge().getErrorUrl());
         hideSystemBars();
         ScreenSchedule.reschedule(this);
     }
@@ -28,6 +29,8 @@ public class MainActivity extends BridgeActivity implements ScreenSchedule.Liste
         super.onResume();
         ScreenSchedule.setListener(this);
         onSleepWindowChanged(ScreenSchedule.isSleepTime(this));
+        // Android also turns wireless debugging off whenever Wi-Fi drops.
+        BootReceiver.enableWirelessDebugging(this);
     }
 
     @Override

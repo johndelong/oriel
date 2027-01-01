@@ -19,8 +19,6 @@ import { useScreenSchedule } from './display';
 import { SettingsScreen, type SettingsSection } from './screens/settings/SettingsScreen';
 import { type Tab, useAppData, useClock, useHomeData, useIdle, useNight, useToast } from './state';
 import { EASE, type IconName, MONTHS_LONG, col } from './theme';
-import { VoicePanel } from './voice/VoicePanel';
-import { useVoice } from './voice/useVoice';
 
 type Editor =
   | { kind: 'person'; person: Person | null }
@@ -43,7 +41,6 @@ export default function App() {
   const [toast, say] = useToast();
   // Reloads itself when idle; prompts when someone is using the panel.
   const version = useVersionWatch(idle);
-  const voice = useVoice();
   useScreenSchedule(settings);
 
   useEffect(() => {
@@ -405,7 +402,6 @@ export default function App() {
       )}
 
       {confetti && <Confetti hues={confetti} big />}
-      <VoicePanel voice={voice} night={night} />
       {version.stale && !idle ? (
         <UpdateToast version={version.current} onReload={() => window.location.reload()} />
       ) : (
