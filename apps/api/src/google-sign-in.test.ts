@@ -80,6 +80,17 @@ test('a refused code or a missing refresh token stores nothing and leaks nothing
   assert.deepEqual(listAccounts(), []);
 });
 
+test('an account whose calendars cannot be read is connected, with the error on it', async () => {
+  const google = answer;
+  answer = async (input, init) =>
+    String(input).includes('/calendarList')
+      ? json(403, { error: { code: 403, message: 'Insufficient scopes' } })
+      : google(input, init);
+  const response = await send({ code: 'no-calendar-access' });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(listAccounts().map((a) => [a.email, a.error]), [['parent@example.com', 'Insufficient scopes']]);
+});
+
 test('the parent PIN guards it, and the body is validated', async () => {
   assert.equal((await send({})).statusCode, 400);
   setPin('123456');

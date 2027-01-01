@@ -81,6 +81,12 @@ public class GooglePlugin extends Plugin {
         PluginCall call = pending;
         pending = null;
         if (call == null) return;
+        // Backing out can return nothing at all, which Google's client reports
+        // as an internal error.
+        if (activityResult.getData() == null) {
+            call.resolve();
+            return;
+        }
         try {
             resolve(call, Identity.getAuthorizationClient(getActivity()).getAuthorizationResultFromIntent(activityResult.getData()));
         } catch (ApiException e) {
