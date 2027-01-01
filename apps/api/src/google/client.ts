@@ -26,10 +26,14 @@ export function googleConfig(): GoogleConfig | null {
   return { clientId, clientSecret, redirectUri: `${base.replace(/\/$/, '')}/api/google/callback` };
 }
 
-export function oauthClient(): OAuth2Client {
+/**
+ * `redirectUri` is empty for a code the Android app got from Google, which
+ * involved no redirect.
+ */
+export function oauthClient(redirectUri = googleConfig()?.redirectUri): OAuth2Client {
   const cfg = googleConfig();
   if (!cfg) throw new Error('Google OAuth is not configured (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)');
-  return new google.auth.OAuth2(cfg.clientId, cfg.clientSecret, cfg.redirectUri);
+  return new google.auth.OAuth2(cfg.clientId, cfg.clientSecret, redirectUri);
 }
 
 /**

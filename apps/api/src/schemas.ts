@@ -138,6 +138,11 @@ export const settingsBody = {
   },
 } as const;
 
+export const googleCodeBody = {
+  type: 'object', additionalProperties: false, required: ['code'],
+  properties: { code: { type: 'string', minLength: 1, maxLength: 2048 } },
+} as const;
+
 export const eventBody = {
   type: 'object', additionalProperties: false,
   properties: {

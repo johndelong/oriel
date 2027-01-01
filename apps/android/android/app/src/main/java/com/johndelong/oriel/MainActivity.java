@@ -8,12 +8,14 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.johndelong.oriel.display.DisplayPlugin;
 import com.johndelong.oriel.display.ScreenSchedule;
+import com.johndelong.oriel.google.GooglePlugin;
 
 public class MainActivity extends BridgeActivity implements ScreenSchedule.Listener {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(DisplayPlugin.class);
+        registerPlugin(GooglePlugin.class);
         super.onCreate(savedInstanceState);
         // Start on the bundled page, which opens the dashboard once the server
         // answers. Loading the server directly can hang on a blank screen.

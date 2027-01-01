@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { type CalendarGroup, type EventInput, fromRRule, toRRule, upsertWhoTag } from '@dashboard/shared';
 import type { FastifyInstance } from 'fastify';
+import type { OAuth2Client } from 'google-auth-library';
 import { type calendar_v3, google } from 'googleapis';
 import { requireParent } from '../auth.js';
 import { id } from '../db/index.js';
@@ -20,7 +21,7 @@ import {
 } from '../store/calendars.js';
 import { listEvents } from '../store/events.js';
 import { listPeople } from '../store/people.js';
-import { eventBody } from '../schemas.js';
+import { eventBody, googleCodeBody } from '../schemas.js';
 import { recordActivity } from '../store/activity.js';
 
 /** Pending OAuth states, valid for one round trip. */
@@ -46,7 +47,8 @@ export async function calendarRoutes(app: FastifyInstance): Promise<void> {
 
     /** Step 1 of OAuth: hand the browser a Google consent URL. */
     guarded.get('/api/google/auth-url', async (_request, reply) => {
-      if (!googleConfig()) {
+      const config = googleConfig();
+      if (!config) {
         return reply.code(400).send({ error: 'Google OAuth is not configured on the server' });
       }
       const state = randomBytes(16).toString('hex');
@@ -57,7 +59,22 @@ export async function calendarRoutes(app: FastifyInstance): Promise<void> {
         scope: SCOPES,
         state,
       });
-      return { url };
+      return { url, clientId: config.clientId, scopes: SCOPES };
+    });
+
+    /** Sign-in from the Android app, which gets its code from Android rather than a redirect. */
+    guarded.post<{ Body: { code: string } }>('/api/google/code', { schema: { body: googleCodeBody } }, async (request, reply) => {
+      if (!googleConfig()) {
+        return reply.code(400).send({ error: 'Google OAuth is not configured on the server' });
+      }
+      try {
+        const email = await connectAccount(oauthClient(''), request.body.code);
+        return email ? { email } : reply.code(502).send({ error: NO_REFRESH_TOKEN });
+      } catch (err) {
+        // Only the message: Google's error object carries the client secret.
+        request.log.warn({ reason: err instanceof Error ? err.message : 'unknown' }, 'Google sign-in failed');
+        return reply.code(502).send({ error: 'Google did not accept the sign-in. Try again.' });
+      }
     });
 
     guarded.patch<{
@@ -248,33 +265,37 @@ export async function calendarRoutes(app: FastifyInstance): Promise<void> {
         return reply.code(400).type('text/html').send(closingPage('That sign-in link expired. Try again.'));
       }
 
-      const client = oauthClient();
-      const { tokens } = await client.getToken(code);
-      if (!tokens.refresh_token) {
-        return reply
-          .type('text/html')
-          .send(closingPage('Google did not return a refresh token. Remove the app at myaccount.google.com and retry.'));
-      }
-      client.setCredentials(tokens);
-
-      const { data } = await google.oauth2({ version: 'v2', auth: client }).userinfo.get();
-      const email = data.email ?? 'unknown';
-
-      const accountId = accountIdForEmail(email) ?? id('ga');
-      upsertAccount({
-        accountId,
-        email,
-        refreshToken: tokens.refresh_token,
-        accessToken: tokens.access_token ?? null,
-        expiry: tokens.expiry_date ?? null,
-      });
-
-      await refreshCalendarList(accountId);
-      void syncAll().catch(() => undefined);
+      const email = await connectAccount(oauthClient(), code);
+      if (!email) return reply.type('text/html').send(closingPage(NO_REFRESH_TOKEN));
 
       return reply.type('text/html').send(closingPage(`${email} connected. You can close this window.`));
     },
   );
+}
+
+const NO_REFRESH_TOKEN = 'Google did not return a refresh token. Remove the app at myaccount.google.com and retry.';
+
+/** Trades a one-time code for tokens and stores the account. Null when Google sent no refresh token. */
+async function connectAccount(client: OAuth2Client, code: string): Promise<string | null> {
+  const { tokens } = await client.getToken(code);
+  if (!tokens.refresh_token) return null;
+  client.setCredentials(tokens);
+
+  const { data } = await google.oauth2({ version: 'v2', auth: client }).userinfo.get();
+  const email = data.email ?? 'unknown';
+
+  const accountId = accountIdForEmail(email) ?? id('ga');
+  upsertAccount({
+    accountId,
+    email,
+    refreshToken: tokens.refresh_token,
+    accessToken: tokens.access_token ?? null,
+    expiry: tokens.expiry_date ?? null,
+  });
+
+  await refreshCalendarList(accountId);
+  void syncAll().catch(() => undefined);
+  return email;
 }
 
 function consumeState(state: string): boolean {
