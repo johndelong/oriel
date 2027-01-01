@@ -15,7 +15,8 @@ const config: CapacitorConfig = {
   webDir: 'www',
   server: {
     url: serverUrl,
-    // Shown whenever the server URL cannot be loaded; it retries until it can.
+    // Shown at launch and whenever the server URL cannot be loaded; it opens
+    // the dashboard once the server answers.
     errorPath: 'index.html',
     // That page is served from this scheme, and an https page may not check on
     // a plain HTTP server.

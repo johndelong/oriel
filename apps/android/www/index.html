@@ -16,6 +16,7 @@
       }
       svg { width: 112px; height: 112px; }
       h1 { margin: 32px 0 12px; font-size: 34px; }
+      #message { visibility: hidden; }
       p { margin: 0; font-size: 20px; line-height: 1.5; color: var(--ink2); }
     </style>
   </head>
@@ -25,8 +26,10 @@
       <path d="M116 246 256 126l140 120v150H116Z" fill="#fff" />
       <path d="M224 396V286h64v110" fill="#f4b44b" />
     </svg>
-    <h1>Can’t reach Oriel right now</h1>
-    <p>Trying again every few seconds. The dashboard will come back by itself.</p>
+    <div id="message" role="status">
+      <h1>Can’t reach Oriel right now</h1>
+      <p>Trying again every few seconds. The dashboard will come back by itself.</p>
+    </div>
     <script>
       // Capacitor sets this to the server's origin on every page it loads.
       const server = window.WEBVIEW_SERVER_URL;
@@ -38,10 +41,13 @@
           await fetch(server + '/api/health', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(5000) });
           location.replace(server);
         } catch {
+          document.getElementById('message').style.visibility = 'visible';
           setTimeout(retry, 5000);
         }
       }
-      setTimeout(retry, 2000);
+      // Not at once: a server that answers here but fails to serve the dashboard
+      // sends us straight back, and that must not become a tight loop.
+      setTimeout(retry, 1000);
     </script>
   </body>
 </html>
