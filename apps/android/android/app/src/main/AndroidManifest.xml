@@ -53,11 +53,6 @@
             </intent-filter>
         </receiver>
 
-        <service
-            android:name=".voice.VoiceService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -77,10 +72,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Granted only over adb; lets BootReceiver turn wireless debugging back on. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
-    <!-- On-device wake word: the microphone stays open in a foreground service. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- A foreground service and its notification keep a wall display awake overnight. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Nightly screen off and morning wake, on the minute. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />

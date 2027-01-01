@@ -79,17 +79,6 @@ with the device.
 Google blocks sign-in from embedded browsers, so connect Google Calendar from a
 computer's browser.
 
-### Voice
-
-Once a [voice engine](https://github.com/johndelong/voice-engine) is connected
-under Settings → Home → Voice, the Android app listens for a wake word on the
-device and, once it hears one, streams the conversation to that engine through
-the Oriel server. For an engine on the same computer as Oriel's server, its
-address is `ws://host.docker.internal:8899/ws`. Until then, audio never leaves the device. It needs the microphone
-permission, granted when the app first asks or with
-`adb shell pm grant com.johndelong.oriel android.permission.RECORD_AUDIO`.
-The wake word is currently "hey jarvis".
-
 ## Google Calendar
 
 1. Enable the Google Calendar API in a Google Cloud project.

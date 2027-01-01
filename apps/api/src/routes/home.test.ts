@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 test('the fresh database includes the Home Assistant tables', () => {
-  assert.equal(schemaVersion, 27);
+  assert.equal(schemaVersion, 28);
 });
 
 test('needs-attention alerts are unconditional; door/lock/cover status never turns one red', () => {

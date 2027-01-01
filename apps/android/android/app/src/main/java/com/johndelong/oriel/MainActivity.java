@@ -8,13 +8,11 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.johndelong.oriel.display.DisplayPlugin;
 import com.johndelong.oriel.display.ScreenSchedule;
-import com.johndelong.oriel.voice.VoicePlugin;
 
 public class MainActivity extends BridgeActivity implements ScreenSchedule.Listener {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(VoicePlugin.class);
         registerPlugin(DisplayPlugin.class);
         super.onCreate(savedInstanceState);
         hideSystemBars();
