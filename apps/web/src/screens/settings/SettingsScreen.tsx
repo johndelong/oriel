@@ -1078,7 +1078,7 @@ function NightPanel({ settings, patchSettings }: { settings: Settings; patchSett
   );
 
   return (
-    <Panel title="Night" sub="Turn the wall display's screen off overnight. A touch or the wake word turns it back on." delay={40}>
+    <Panel title="Night" sub="Turn the wall display's screen off overnight. A touch turns it back on." delay={40}>
       <ToggleRow
         label="Screen off at night"
         on={settings.screenSleep}

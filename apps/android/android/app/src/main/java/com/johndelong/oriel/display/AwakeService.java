@@ -21,8 +21,8 @@ import androidx.core.app.ServiceCompat;
  * someone to press the power button. A wake lock alone is not enough: about a
  * minute after the screen goes off Android marks a background uid idle and
  * disables its wake locks. A foreground service keeps the uid active, so the
- * lock holds and the alarms, Wi-Fi and wake word keep running. Wall powered,
- * so the cost is a few watts overnight.
+ * lock holds and the alarms and Wi-Fi keep running. Wall powered, so the cost
+ * is a few watts overnight.
  */
 public class AwakeService extends Service {
 
