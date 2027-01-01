@@ -28,6 +28,8 @@ public class MainActivity extends BridgeActivity implements ScreenSchedule.Liste
         super.onResume();
         ScreenSchedule.setListener(this);
         onSleepWindowChanged(ScreenSchedule.isSleepTime(this));
+        // Android also turns wireless debugging off whenever Wi-Fi drops.
+        BootReceiver.enableWirelessDebugging(this);
     }
 
     @Override

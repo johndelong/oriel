@@ -76,6 +76,8 @@ public final class ScreenSchedule {
         PendingIntent sleep = alarm(context, ACTION_SLEEP);
         PendingIntent wake = alarm(context, ACTION_WAKE);
         SleepWindow w = window(context);
+        if (w != null) AwakeService.start(context);
+        else AwakeService.stop(context);
         if (w == null) {
             alarms.cancel(sleep);
             alarms.cancel(wake);
