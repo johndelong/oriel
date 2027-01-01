@@ -12,10 +12,14 @@ if (!serverUrl) {
 const config: CapacitorConfig = {
   appId: 'com.johndelong.oriel',
   appName: 'Oriel',
-  // Only shown if the server URL cannot be loaded at all.
   webDir: 'www',
   server: {
     url: serverUrl,
+    // Shown whenever the server URL cannot be loaded; it retries until it can.
+    errorPath: 'index.html',
+    // That page is served from this scheme, and an https page may not check on
+    // a plain HTTP server.
+    androidScheme: 'http',
     // The server is plain HTTP on a trusted home network.
     cleartext: true,
   },
