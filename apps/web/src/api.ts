@@ -231,7 +231,8 @@ export const api = {
   updateCalendar: (id: string, body: { personId?: string | null; group?: CalendarGroup | null; enabled?: boolean }) =>
     patch<SubscribedCalendar>(`/api/calendars/${id}`, body),
   syncCalendars: () => post<{ calendars: number; changed: number }>('/api/calendars/sync'),
-  googleAuthUrl: () => call<{ url: string }>('/api/google/auth-url'),
+  googleAuthUrl: () => call<{ url: string; clientId: string; scopes: string[] }>('/api/google/auth-url'),
+  googleCode: (code: string) => post<{ email: string }>('/api/google/code', { code }),
   disconnectAccount: (id: string) => del<{ ok: true }>(`/api/google/accounts/${id}`),
 
   settings: () => call<Settings>('/api/settings'),

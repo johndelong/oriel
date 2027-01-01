@@ -15,4 +15,5 @@ ext {
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '15.1.0'
     onnxRuntimeVersion = '1.32.0'
+    playServicesAuthVersion = '22.0.0'
 }
